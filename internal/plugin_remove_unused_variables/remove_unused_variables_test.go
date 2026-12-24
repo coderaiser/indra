@@ -250,3 +250,10 @@ func TestReportUnsupportedNode(t *testing.T) {
 		t.Errorf("Report() = %q, want %q", got, "remove unused variable")
 	}
 }
+
+func TestRemoveUnusedExportedConst(t *testing.T) {
+	Test(t, "remove-unused-variables: no report: exported-const", func(t *T) {
+		t.NoReport("exported-const")
+		t.End()
+	})
+}

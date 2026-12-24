@@ -19,9 +19,10 @@ import (
 // but is a distinct type so the Get / GetAll / Type / IsEmpty methods below
 // can live in this package.
 type Path struct {
-	Node   ast.Node
-	Stack  []ast.Node // ancestors root-first, excluding Node
-	Cursor *astutil.Cursor
+	Node     ast.Node
+	Stack    []ast.Node // ancestors root-first, excluding Node
+	Cursor   *astutil.Cursor
+	Siblings func() map[string]bool
 }
 
 // Traverse bootstraps a root Path from node and walks it with visitors,

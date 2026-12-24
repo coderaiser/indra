@@ -14,6 +14,7 @@ type Params struct {
 	Filename string
 	Fix      bool
 	Plugins  []runner.PluginItem
+	Siblings func() map[string]bool
 }
 
 // Result is the engine_processor result shape, aliased from types so all
@@ -31,10 +32,11 @@ func Process(p Params) (Result, error) {
 		return Result{Out: p.Src}, err
 	}
 	places := runner.RunPlugins(runner.RunParams{
-		File:    file,
-		Fset:    fset,
-		Fix:     p.Fix,
-		Plugins: p.Plugins,
+		File:     file,
+		Fset:     fset,
+		Fix:      p.Fix,
+		Plugins:  p.Plugins,
+		Siblings: p.Siblings,
 	})
 	if p.Fix {
 		out, err := print(file, fset)

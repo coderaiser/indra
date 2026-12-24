@@ -53,6 +53,7 @@ func ProcessFile(path string, opts Options, ov ...Overrides) ([]types.Place, err
 		Filename: path,
 		Fix:      opts.fix,
 		Plugins:  opts.plugins,
+		Siblings: func() map[string]bool { return siblingIdents(path) },
 	})
 	if err != nil {
 		return nil, err

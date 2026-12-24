@@ -37,6 +37,7 @@ type RunParams struct {
 	Fix      bool
 	FixCount int // 0 defaults to 2
 	Plugins  []PluginItem
+	Siblings func() map[string]bool
 }
 
 // defaultFixCount is the convergence cap used when the caller leaves FixCount
@@ -157,7 +158,7 @@ func runOnce(p RunParams) []types.Place {
 		astutil.Apply(p.File, func(c *astutil.Cursor) bool {
 			n := c.Node()
 			stack = append(stack, n)
-			path := types.Path{Node: n, Stack: append([]ast.Node{}, stack[:len(stack)-1]...), Cursor: c}
+			path := types.Path{Node: n, Stack: append([]ast.Node{}, stack[:len(stack)-1]...), Cursor: c, Siblings: p.Siblings}
 
 			// Call type-keyed visitors (e.g. "*ast.File", "*ast.FuncDecl").
 			if key, ok := typeKey(n); ok {

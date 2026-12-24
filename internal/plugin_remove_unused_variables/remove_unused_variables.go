@@ -23,7 +23,7 @@ func Report(p types.Path) string {
 	case *ast.File:
 		// The finder only pushes files that have at least one unused const, so
 		// consts is guaranteed non-empty here.
-		consts := unusedConstNames(n)
+		consts := unusedConstNames(p, n)
 		return "remove unused const: " + consts[0]
 	case *ast.BlockStmt:
 		unused := unusedVarNames(n)
@@ -43,7 +43,7 @@ func Fix(p types.Path, _ map[string]any) {
 	case *funcDeclFinding:
 		fixOneUnusedPrivateFunc(n.file, n.decl)
 	case *ast.File:
-		fixUnusedConsts(n)
+		fixUnusedConsts(p, n)
 	case *ast.BlockStmt:
 		fixUnusedVars(n)
 	}
@@ -252,11 +252,15 @@ func findUnusedImportsAndConsts(p types.Path, push func(types.Path)) {
 		push(types.Path{Node: &importFinding{file: file, spec: imp.spec}})
 	}
 
-	if len(unusedConstNames(file)) > 0 {
+	if len(unusedConstNames(p, file)) > 0 {
 		push(p)
 	}
 
 	for _, funcDecl := range findUnusedPrivateFuncs(file, used) {
+		if isUsedBySibling(p, funcDecl.Name.Name) {
+			continue
+		}
+
 		push(types.Path{Node: &funcDeclFinding{file: file, decl: funcDecl}})
 	}
 }
@@ -339,7 +343,11 @@ func fixOneUnusedImport(file *ast.File, target *ast.ImportSpec) {
 }
 
 // unusedConstNames returns names of file-level consts never referenced.
-func unusedConstNames(file *ast.File) []string {
+func isUsedBySibling(p types.Path, name string) bool {
+	return p.Siblings != nil && p.Siblings()[name]
+}
+
+func unusedConstNames(p types.Path, file *ast.File) []string {
 	declared := collectConstNames(file)
 	if len(declared) == 0 {
 		return nil
@@ -347,7 +355,7 @@ func unusedConstNames(file *ast.File) []string {
 	used := countIdentUses(types.Path{Node: file}) // counts all idents outside import blocks
 	var unused []string
 	for _, name := range declared {
-		if used[name] <= 1 { // 1 = the const name appears at its own definition
+		if !ast.IsExported(name) && used[name] <= 1 && !isUsedBySibling(p, name) {
 			unused = append(unused, name)
 		}
 	}
@@ -372,9 +380,9 @@ func collectConstNames(file *ast.File) []string {
 	return names
 }
 
-func fixUnusedConsts(file *ast.File) {
+func fixUnusedConsts(p types.Path, file *ast.File) {
 	unused := make(map[string]bool)
-	for _, name := range unusedConstNames(file) {
+	for _, name := range unusedConstNames(p, file) {
 		unused[name] = true
 	}
 	for _, decl := range file.Decls {

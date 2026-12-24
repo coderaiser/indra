@@ -149,10 +149,11 @@ type Traverser map[string]FindFn
 // per-call early-exit flags set by Stop and Skip. Engine-constructed paths have
 // a nil state, so Stop and Skip are no-ops on them.
 type Path struct {
-	Node   ast.Node
-	Stack  []ast.Node // ancestors root-first, excluding Node; engine-internal
-	Cursor *astutil.Cursor
-	state  *traverseState // non-nil only inside path.Traverse callbacks
+	Node     ast.Node
+	Stack    []ast.Node // ancestors root-first, excluding Node; engine-internal
+	Cursor   *astutil.Cursor
+	state    *traverseState // non-nil only inside path.Traverse callbacks
+	Siblings func() map[string]bool
 }
 
 // traverseState holds early-exit state for one path.Traverse call.
