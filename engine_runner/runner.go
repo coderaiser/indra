@@ -62,13 +62,6 @@ func RunPlugins(p RunParams) []types.Place {
 	return places
 }
 
-// rewrite is a pending statement replacement.
-type rewrite struct {
-	block    *ast.BlockStmt
-	idx      int
-	newStmts []ast.Stmt
-}
-
 // visitorCall bundles a traverser plugin item with its visitor function.
 type visitorCall struct {
 	item   PluginItem
@@ -96,6 +89,12 @@ func typeKey(n ast.Node) (string, bool) {
 // runOnce runs every plugin once against the file and applies fixes.
 func runOnce(p RunParams) []types.Place {
 	var places []types.Place
+
+	var replaced []types.Place
+	if p.Fix {
+		replaced = replaceStatements(p)
+	}
+	declared := declarations(p.File)
 
 	// Build a merged visitor set from all traverser plugins. Type-keyed viewers
 	// (keys beginning with "*ast.", e.g. "*ast.File") are dispatched by node
@@ -189,73 +188,10 @@ func runOnce(p RunParams) []types.Place {
 		})
 	}
 
-	// Pattern-based (replacer) plugins run over every statement.
-	var rewrites []rewrite
-	walkStmts(p.File, func(stmt ast.Stmt, path types.Path, block *ast.BlockStmt, idx int) {
-		// At most one rule rewrites a given statement per pass. Applying
-		// several conflicting rewrites to the same statement (e.g. an
-		// Equal-with-array matches both convert-equal-to-deep-equal and
-		// extract-result-from-assertion) produces corrupt output and keeps the
-		// fix loop from converging. The first fix wins; remaining rules still
-		// report their findings for lint-only runs.
-	stmtLoop:
-		for _, item := range p.Plugins {
-			rp, ok := item.Plugin.(loader.ReplacerPlugin)
-			if !ok {
-				continue
-			}
-			matcher := rp.Match()
-			replacer := rp.Replace()
-			for _, pattern := range replacerPatterns(matcher, replacer) {
-				vars := compare.GetTemplateValues(stmt, pattern)
-				if vars == nil {
-					continue
-				}
-				// The matched statement's Path is passed to the guard so it can
-				// resolve bindings (e.g. operator.GetBinding) to scope itself.
-				if guard, ok := matcher[pattern]; ok && !guard(vars, path) {
-					continue
-				}
-				msg := rp.Report()
-				if item.Msg != "" {
-					msg = item.Msg
-				}
-				startPos := p.Fset.Position(stmt.Pos())
-				endPos := p.Fset.Position(stmt.End())
-				sp := spanPos{
-					pos: types.Position{
-						Line:   startPos.Line,
-						Column: startPos.Column,
-					},
-					end: endPos,
-				}
-				places = append(places, types.Place{
-					Rule:     item.Rule,
-					Message:  msg,
-					Position: sp.pos,
-				})
-				if p.Fix {
-					tmpl, hasReplace := replacer[pattern]
-					if !hasReplace {
-						continue
-					}
-					newStmts := substituteAndParse(tmpl, vars)
-					if newStmts == nil {
-						continue
-					}
-					rewrites = append(rewrites, rewrite{
-						block:    block,
-						idx:      idx,
-						newStmts: newStmts,
-					})
-					break stmtLoop
-				}
-			}
-		}
-	})
-
-	if p.Fix && len(rewrites) > 0 {
-		applyRewrites(rewrites)
+	if p.Fix {
+		places = append(places, replaced...)
+	} else {
+		places = append(places, replaceStatements(p)...)
 	}
 
 	// Declaration-level (replacer) plugins remove matching top-level decls.
@@ -301,6 +237,9 @@ func runOnce(p RunParams) []types.Place {
 	}
 	if p.Fix && len(declRewrites) > 0 {
 		applyDeclRewrites(p.File, declRewrites)
+	}
+	if p.Fix {
+		dropComments(p.Fset, p.File, declared)
 	}
 
 	return places
@@ -353,19 +292,13 @@ func replacerPatterns(matcher types.Matcher, replacer types.Replacer) []string {
 	return patterns
 }
 
-// walkStmts visits every statement of every block in the file.
-// For each statement it builds a types.Path carrying the statement's ancestor
-// stack (so replacer guards can resolve bindings via operator.GetBinding).
-func walkStmts(file *ast.File, fn func(stmt ast.Stmt, path types.Path, block *ast.BlockStmt, idx int)) {
+func walkStmts(file *ast.File, fn func(stmt ast.Stmt, path types.Path)) {
 	var stack []ast.Node
 	astutil.Apply(file, func(c *astutil.Cursor) bool {
-		stack = append(stack, c.Node())
-		if block, ok := c.Node().(*ast.BlockStmt); ok {
-			stack := append([]ast.Node{}, stack[:len(stack)-1]...)
-			for i, stmt := range block.List {
-				stmtStack := append(append([]ast.Node{}, stack...), block)
-				fn(stmt, types.Path{Node: stmt, Stack: stmtStack}, block, i)
-			}
+		node := c.Node()
+		stack = append(stack, node)
+		for _, stmt := range statementList(node) {
+			fn(stmt, types.Path{Node: stmt, Stack: append([]ast.Node{}, stack...)})
 		}
 		return true
 	}, func(c *astutil.Cursor) bool {
@@ -376,57 +309,22 @@ func walkStmts(file *ast.File, fn func(stmt ast.Stmt, path types.Path, block *as
 	})
 }
 
-// applyRewrites splices each replacement into its block. Rewrites are applied
-// in descending index order so earlier indices stay valid.
-func applyRewrites(rewrites []rewrite) {
-	byBlock := map[*ast.BlockStmt][]rewrite{}
-	var order []*ast.BlockStmt
-	for _, r := range rewrites {
-		if _, ok := byBlock[r.block]; !ok {
-			order = append(order, r.block)
-		}
-		byBlock[r.block] = append(byBlock[r.block], r)
+func statementList(node ast.Node) []ast.Stmt {
+	switch n := node.(type) {
+	case *ast.BlockStmt:
+		return n.List
+	case *ast.CaseClause:
+		return n.Body
+	case *ast.CommClause:
+		return n.Body
 	}
-	for _, block := range order {
-		rs := byBlock[block]
-		sort.Slice(rs, func(i, j int) bool { return rs[i].idx > rs[j].idx })
-		for _, r := range rs {
-			block.List = append(block.List[:r.idx], append(r.newStmts, block.List[r.idx+1:]...)...)
-		}
-	}
+	return nil
 }
 
-// substituteAndParse builds a source fragment from a replacement template,
-// substituting bound holes, then parses it into a statement list.
-func substituteAndParse(tmpl string, vars Vars) []ast.Stmt {
+func substituteAndParse(tmpl string, vars Vars) (string, bool) {
 	out := substitute(tmpl, vars)
-	file, err := parser.ParseFile(token.NewFileSet(), "", "package p\nfunc _() {\n"+out+"\n}\n", 0)
-	if err != nil {
-		return nil
-	}
-	stmts := file.Decls[0].(*ast.FuncDecl).Body.List
-	for _, s := range stmts {
-		stripPositions(s)
-	}
-	return stmts
-}
-
-// stripPositions zeroes every token.Pos field on a node sub-tree so the
-// printer treats freshly-parsed replacement nodes position-agnostically.
-func stripPositions(n ast.Node) {
-	ast.Inspect(n, func(node ast.Node) bool {
-		if node == nil {
-			return false
-		}
-		e := reflect.ValueOf(node).Elem()
-		t := e.Type()
-		for i := 0; i < e.NumField(); i++ {
-			if t.Field(i).Type == reflect.TypeOf(token.NoPos) {
-				e.Field(i).SetInt(int64(token.NoPos))
-			}
-		}
-		return true
-	})
+	_, err := parser.ParseFile(token.NewFileSet(), "", "package p\nfunc _() {\n"+out+"\n}\n", 0)
+	return out, err == nil
 }
 
 var holeRe = regexp.MustCompile(`__[a-zA-Z]*`)
@@ -446,6 +344,8 @@ func substitute(tmpl string, vars Vars) string {
 // sentinels ArgSlice and BodySlice.
 func render(v ast.Node) string {
 	switch sv := v.(type) {
+	case source:
+		return sv.text
 	case compare.ArgSlice:
 		var parts []string
 		for _, e := range sv.Args {

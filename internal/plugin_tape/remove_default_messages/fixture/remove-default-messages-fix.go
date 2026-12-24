@@ -9,6 +9,5 @@ func TestFoo(t *testing.T) {
 	t.NotOk(other)
 	t.Equal(a, b)
 	t.DeepEqual(c, d)
-
 	t.End()
 }

@@ -9,7 +9,7 @@ import (
 
 func TestFoo(t *testing.T) {
 	Test(t, "empty-body: something", func(t *Test.T) {
+
 		t.End()
 	})
-
 }

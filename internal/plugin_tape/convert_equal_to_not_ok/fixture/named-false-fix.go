@@ -8,5 +8,4 @@ const disabled = false
 
 func f() {
 	t.NotOk(result)
-
 }

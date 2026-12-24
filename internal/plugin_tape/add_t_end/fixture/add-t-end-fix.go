@@ -13,5 +13,4 @@ func TestFoo(t *testing.T) {
 		t.Equal(1, 1)
 		t.End()
 	})
-
 }

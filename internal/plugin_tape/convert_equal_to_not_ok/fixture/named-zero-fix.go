@@ -8,5 +8,4 @@ const zero = 0
 
 func f() {
 	t.NotOk(result)
-
 }

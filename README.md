@@ -64,6 +64,7 @@ Create `.indra.toml` in your project root:
 ### 📼 tape
 
 Rules for [go-tape](https://github.com/coderaiser/go-tape) test files.
+The group is off by default and `[match]` turns it on for `*_test.go`.
 Enabled for `*_test.go` by default.
 
 | Rule | README | Description |

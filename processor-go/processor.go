@@ -2,6 +2,9 @@
 package processor_go
 
 import (
+	"go/build/constraint"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -35,7 +38,7 @@ func WithWriteFile(fn func(string, []byte, os.FileMode) error) Overrides {
 }
 
 // ProcessFile reads path, runs plugins, and writes back if fix=true and changed.
-// Skips files containing "//go:build ignore".
+// Skips files with a "//go:build ignore" constraint.
 func ProcessFile(path string, opts Options, ov ...Overrides) ([]types.Place, error) {
 	writeFn := os.WriteFile
 	if len(ov) > 0 && ov[0].writeFile != nil {
@@ -45,7 +48,7 @@ func ProcessFile(path string, opts Options, ov ...Overrides) ([]types.Place, err
 	if err != nil {
 		return nil, err
 	}
-	if strings.Contains(string(src), "//go:build ignore") {
+	if isBuildIgnored(src) {
 		return nil, nil
 	}
 	res, err := processor.Process(processor.Params{
@@ -64,6 +67,25 @@ func ProcessFile(path string, opts Options, ov ...Overrides) ([]types.Place, err
 		}
 	}
 	return res.Places, nil
+}
+
+func isBuildIgnored(src []byte) bool {
+	file, err := parser.ParseFile(token.NewFileSet(), "", src, parser.PackageClauseOnly|parser.ParseComments)
+	if err != nil {
+		return false
+	}
+	for _, group := range file.Comments {
+		for _, comment := range group.List {
+			if comment.Pos() > file.Package || !constraint.IsGoBuild(comment.Text) {
+				continue
+			}
+			expr, err := constraint.Parse(comment.Text)
+			if err == nil && expr.String() == "ignore" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // ProcessDir walks dir recursively, running ProcessFile on every .go file.

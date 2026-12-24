@@ -649,10 +649,10 @@ func TestRunTraverserFindParentReachesFile(t *testing.T) {
 }
 
 func TestSubstituteAndParseError(t *testing.T) {
-	stmts := substituteAndParse("func (", Vars{})
+	_, ok := substituteAndParse("func (", Vars{})
 
-	Test(t, "runner: unparsable template returns nil", func(t *T) {
-		t.NotOk(stmts)
+	Test(t, "runner: unparsable template is rejected", func(t *T) {
+		t.NotOk(ok)
 
 		t.End()
 	})

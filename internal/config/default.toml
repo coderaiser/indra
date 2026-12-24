@@ -1,6 +1,7 @@
 [rules]
 "remove-unused-variables" = "on"
 "conditions" = "on"
+"tape" = "off"
 
 [match]
 "*_test.go" = { "tape" = "on" }

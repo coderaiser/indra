@@ -6,6 +6,5 @@ import "testing"
 
 func TestFoo(t *testing.T) {
 	t.Equal(name, "hello", "my message")
-
 	t.End()
 }

@@ -6,6 +6,5 @@ import "testing"
 
 func TestFoo(t *testing.T) {
 	t.Equal(actual, expected)
-
 	t.End()
 }

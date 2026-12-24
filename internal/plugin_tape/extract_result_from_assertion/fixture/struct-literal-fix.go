@@ -14,6 +14,5 @@ func TestFoo(t *testing.T) {
 	t.Equal(got, expected)
 	expected := point{3, 4}
 	t.DeepEqual(want, expected)
-
 	t.End()
 }

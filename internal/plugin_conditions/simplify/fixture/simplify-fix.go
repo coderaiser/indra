@@ -4,5 +4,4 @@ package fixture
 
 func f(a bool) {
 	println("same")
-
 }

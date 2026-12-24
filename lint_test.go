@@ -164,7 +164,7 @@ func TestIndraUnknownFlag(t *testing.T) {
 func TestIndraFormatterFlag(t *testing.T) {
 	Test(t, "lint: -f json-lines sets json-lines formatter", func(t *T) {
 		dir := t.TB().TempDir()
-		writeFile(t.TB(), dir, "bad.go", matchSrc)
+		writeFile(t.TB(), dir, "bad_test.go", matchSrc)
 		var buf bytes.Buffer
 		indra.Indra(testRegistry, []string{"-f", "json-lines", dir}, &buf)
 		t.Ok(strings.Contains(buf.String(), `"name"`))
@@ -173,7 +173,7 @@ func TestIndraFormatterFlag(t *testing.T) {
 
 	Test(t, "lint: --format json-lines sets json-lines formatter", func(t *T) {
 		dir := t.TB().TempDir()
-		writeFile(t.TB(), dir, "bad.go", matchSrc)
+		writeFile(t.TB(), dir, "bad_test.go", matchSrc)
 		var buf bytes.Buffer
 		indra.Indra(testRegistry, []string{"--format", "json-lines", dir}, &buf)
 		t.Ok(strings.Contains(buf.String(), `"name"`))
@@ -182,25 +182,25 @@ func TestIndraFormatterFlag(t *testing.T) {
 
 	Test(t, "lint: --format dump sets dump formatter", func(t *T) {
 		dir := t.TB().TempDir()
-		writeFile(t.TB(), dir, "bad.go", matchSrc)
+		writeFile(t.TB(), dir, "bad_test.go", matchSrc)
 		var buf bytes.Buffer
 		indra.Indra(testRegistry, []string{"--format", "dump", dir}, &buf)
-		t.Ok(strings.Contains(buf.String(), "bad.go"))
+		t.Ok(strings.Contains(buf.String(), "bad_test.go"))
 		t.End()
 	})
 
 	Test(t, "lint: --format=dump sets dump formatter via equals form", func(t *T) {
 		dir := t.TB().TempDir()
-		writeFile(t.TB(), dir, "bad.go", matchSrc)
+		writeFile(t.TB(), dir, "bad_test.go", matchSrc)
 		var buf bytes.Buffer
 		indra.Indra(testRegistry, []string{"--format=dump", dir}, &buf)
-		t.Ok(strings.Contains(buf.String(), "bad.go"))
+		t.Ok(strings.Contains(buf.String(), "bad_test.go"))
 		t.End()
 	})
 
 	Test(t, "lint: -f=json-lines sets json-lines formatter", func(t *T) {
 		dir := t.TB().TempDir()
-		writeFile(t.TB(), dir, "bad.go", matchSrc)
+		writeFile(t.TB(), dir, "bad_test.go", matchSrc)
 		var buf bytes.Buffer
 		indra.Indra(testRegistry, []string{"-f=json-lines", dir}, &buf)
 		t.Ok(strings.Contains(buf.String(), `"name"`))
@@ -229,7 +229,7 @@ func TestIndraCleanFile(t *testing.T) {
 func TestIndraFailsOnIssue(t *testing.T) {
 	Test(t, "lint: file with issue returns error", func(t *T) {
 		dir := t.TB().TempDir()
-		f := writeFile(t.TB(), dir, "bad.go", matchSrc)
+		f := writeFile(t.TB(), dir, "bad_test.go", matchSrc)
 		error := indra.Indra(testRegistry, []string{f}, io.Discard)
 		t.Ok(error)
 		t.End()
@@ -239,7 +239,7 @@ func TestIndraFailsOnIssue(t *testing.T) {
 func TestIndraFixWrites(t *testing.T) {
 	Test(t, "lint: --fix returns nil", func(t *T) {
 		dir := t.TB().TempDir()
-		f := writeFile(t.TB(), dir, "bad.go", matchSrc)
+		f := writeFile(t.TB(), dir, "bad_test.go", matchSrc)
 		error := indra.Indra(testRegistry, []string{"--fix", f}, io.Discard)
 		t.NotOk(error)
 		t.End()
@@ -247,7 +247,7 @@ func TestIndraFixWrites(t *testing.T) {
 
 	Test(t, "lint: --fix rewrites file", func(t *T) {
 		dir := t.TB().TempDir()
-		f := writeFile(t.TB(), dir, "bad.go", matchSrc)
+		f := writeFile(t.TB(), dir, "bad_test.go", matchSrc)
 		indra.Indra(testRegistry, []string{"--fix", f}, io.Discard)
 		data, _ := os.ReadFile(f)
 		t.Ok(strings.Contains(string(data), "expected"))
@@ -258,7 +258,7 @@ func TestIndraFixWrites(t *testing.T) {
 func TestIndraDumpFormatterReports(t *testing.T) {
 	Test(t, "lint: Indra dir with dump formatter reports findings", func(t *T) {
 		dir := t.TB().TempDir()
-		writeFile(t.TB(), dir, "bad.go", matchSrc)
+		writeFile(t.TB(), dir, "bad_test.go", matchSrc)
 		t.TB().Setenv("INDRA_FORMATTER", "dump")
 		t.TB().Setenv("CI", "")
 		t.TB().Setenv("INDRA_PROGRESS_BAR", "0")
@@ -270,13 +270,13 @@ func TestIndraDumpFormatterReports(t *testing.T) {
 
 	Test(t, "lint: Indra dump formatter output names file", func(t *T) {
 		dir := t.TB().TempDir()
-		writeFile(t.TB(), dir, "bad.go", matchSrc)
+		writeFile(t.TB(), dir, "bad_test.go", matchSrc)
 		t.TB().Setenv("INDRA_FORMATTER", "dump")
 		t.TB().Setenv("CI", "")
 		t.TB().Setenv("INDRA_PROGRESS_BAR", "0")
 		var buf bytes.Buffer
 		indra.Indra(testRegistry, []string{dir}, &buf)
-		t.Ok(strings.Contains(buf.String(), "bad.go"))
+		t.Ok(strings.Contains(buf.String(), "bad_test.go"))
 		t.End()
 	})
 }
@@ -284,7 +284,7 @@ func TestIndraDumpFormatterReports(t *testing.T) {
 func TestIndraformatter_json_linesFormatter(t *testing.T) {
 	Test(t, "lint: Indra dir with json-lines formatter outputs JSON", func(t *T) {
 		dir := t.TB().TempDir()
-		writeFile(t.TB(), dir, "bad.go", matchSrc)
+		writeFile(t.TB(), dir, "bad_test.go", matchSrc)
 		t.TB().Setenv("INDRA_FORMATTER", "json-lines")
 		t.TB().Setenv("CI", "")
 		var buf bytes.Buffer
@@ -386,8 +386,8 @@ func TestIndraHelp(t *testing.T) {
 func TestIndraPerFileMatchOverride(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, dir, ".indra.toml", "[match]\n\"skip_*.go\" = { \"tape\" = \"off\" }\n")
-	writeFile(t, dir, "match.go", matchSrc)
-	writeFile(t, dir, "skip_match.go", matchSrc)
+	writeFile(t, dir, "match_test.go", matchSrc)
+	writeFile(t, dir, "skip_match_test.go", matchSrc)
 	t.Setenv("INDRA_FORMATTER", "dump")
 	t.Setenv("CI", "")
 	t.Setenv("INDRA_PROGRESS_BAR", "0")
@@ -397,12 +397,12 @@ func TestIndraPerFileMatchOverride(t *testing.T) {
 	out := buf.String()
 
 	Test(t, "match: override keeps reports for non matched file", func(t *T) {
-		t.Ok(error != nil && strings.Contains(out, "match.go"))
+		t.Ok(error != nil && strings.Contains(out, "match_test.go"))
 		t.End()
 	})
 
 	Test(t, "match: override silences matched file", func(t *T) {
-		t.NotOk(strings.Contains(out, "skip_match.go"))
+		t.NotOk(strings.Contains(out, "skip_match_test.go"))
 
 		t.End()
 	})
@@ -411,7 +411,7 @@ func TestIndraPerFileMatchOverride(t *testing.T) {
 func TestIndraPluginsRestriction(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, dir, ".indra.toml", "plugins = [\"remove-unused-variable\"]\n")
-	writeFile(t, dir, "a.go", matchSrc)
+	writeFile(t, dir, "a_test.go", matchSrc)
 	t.Setenv("INDRA_FORMATTER", "dump")
 	t.Setenv("CI", "")
 	t.Setenv("INDRA_PROGRESS_BAR", "0")
@@ -428,7 +428,7 @@ func TestIndraPluginsRestriction(t *testing.T) {
 func TestIndraPluginsIncludesRule(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, dir, ".indra.toml", "plugins = [\"remove-unused-variable\", \"tape\"]\n")
-	writeFile(t, dir, "a.go", matchSrc)
+	writeFile(t, dir, "a_test.go", matchSrc)
 	t.Setenv("INDRA_FORMATTER", "dump")
 	t.Setenv("CI", "")
 	t.Setenv("INDRA_PROGRESS_BAR", "0")
@@ -437,7 +437,7 @@ func TestIndraPluginsIncludesRule(t *testing.T) {
 	error := indra.Indra(testRegistry, []string{"."}, &buf)
 
 	Test(t, "plugins: list keeps listed group active", func(t *T) {
-		t.Ok(error != nil && strings.Contains(buf.String(), "a.go"))
+		t.Ok(error != nil && strings.Contains(buf.String(), "a_test.go"))
 		t.End()
 	})
 }

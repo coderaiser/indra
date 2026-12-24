@@ -11,5 +11,4 @@ func TestFoo(t *testing.T) {
 	Test(t, "with-options: something", func(t *Test.T) {
 		t.Equal(1, 1)
 	}, testOpts)
-
 }

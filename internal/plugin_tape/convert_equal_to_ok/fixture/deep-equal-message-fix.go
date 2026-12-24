@@ -6,5 +6,4 @@ import "github.com/coderaiser/go-tape"
 
 func f() {
 	t.Ok(result, "should be true")
-
 }

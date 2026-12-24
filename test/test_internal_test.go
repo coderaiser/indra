@@ -40,7 +40,6 @@ const replacedSrc = `package fixture
 
 func f() {
 	t.DeepEqual(a, b)
-
 }
 `
 
