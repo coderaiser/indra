@@ -1,3 +1,8 @@
+2026.12.24, v1.1.2
+
+fix:
+- b1c07da remove-unused-variables: keep declarations used by other files
+
 2026.12.24, v1.1.1
 
 fix:
