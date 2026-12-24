@@ -35,6 +35,8 @@ type ReplacerPlugin struct {
 	report  func() string
 	match   func() types.Matcher
 	replace func() types.Replacer
+	exclude []string
+	foreign bool
 }
 
 func (p ReplacerPlugin) Name() string            { return p.rule }
@@ -49,7 +51,12 @@ type TraverserPlugin struct {
 	report   types.ReportFn
 	traverse func() types.Traverser
 	fix      types.FixFn
+	exclude  []string
 }
+
+func (p ReplacerPlugin) Exclude() []string  { return p.exclude }
+func (p ReplacerPlugin) Foreign() bool      { return p.foreign }
+func (p TraverserPlugin) Exclude() []string { return p.exclude }
 
 func (p TraverserPlugin) Name() string                              { return p.rule }
 func (TraverserPlugin) pluginKind()                                 { _ = "traverser" }
@@ -135,6 +142,10 @@ func isEnabled(c candidate, cfg Config) bool {
 // Options); otherwise a plain Match(); otherwise an empty matcher.
 func resolve(plugin any, rule, owner string, opts types.Options) PluginKind {
 	v := reflect.ValueOf(plugin)
+	exclude := opts.StringSlice("exclude")
+	if own, ok := method[func() []string](v, "Exclude"); ok {
+		exclude = append(exclude, own()...)
+	}
 	if r, ok := method[func() types.Replacer](v, "Replace"); ok {
 		match := matchFactory(v, opts)
 		if f, ok := method[func() types.Filter](v, "Filter"); ok && len(f()) > 0 {
@@ -145,6 +156,8 @@ func resolve(plugin any, rule, owner string, opts types.Options) PluginKind {
 			report:  mustMethod[func() string](v, "Report"),
 			match:   match,
 			replace: r,
+			exclude: exclude,
+			foreign: v.MethodByName("Processor").IsValid(),
 		}
 	}
 	if tr, ok := method[func() types.Traverser](v, "Traverse"); ok {
@@ -153,6 +166,7 @@ func resolve(plugin any, rule, owner string, opts types.Options) PluginKind {
 			report:   mustMethod[types.ReportFn](v, "Report"),
 			traverse: tr,
 			fix:      mustMethod[types.FixFn](v, "Fix"),
+			exclude:  exclude,
 		}
 	}
 	panic("engine-loader: " + owner + ": unknown plugin kind (need Replace or Traverse)")

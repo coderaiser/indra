@@ -50,7 +50,7 @@ indra --fix .  # fix issues
 
 Create `.indra.toml` in your project root:
 
-    processors = ["go"]
+    rulesdir = ["rules"]
     plugins    = ["tape", "remove-unused-import", "remove-unused-variable"]
 
     [rules]
@@ -58,6 +58,37 @@ Create `.indra.toml` in your project root:
 
     [match]
     "*_integration_test.go" = { "tape/add-t-end" = "off" }
+
+`indra` uses the nearest `.indra.toml` of the current directory and its parents.
+An unknown key or a syntax error stops the run with exit code `12`.
+A `[match]` pattern with `/` matches the path relative to the config, other patterns match the file name.
+A rule table can have `exclude` with node types and patterns.
+
+A file `rules/use-qux.toml` in a `rulesdir` adds the rule `use-qux`:
+
+    report = "use qux"
+    exclude = ["CaseClause"]
+
+    [replace]
+    "bar(__a)" = "qux(__a)"
+
+## 🚦 Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | no errors |
+| 1 | errors found |
+| 2 | fixed files cannot be staged |
+| 3 | no files found |
+| 5 | unknown formatter |
+| 6 | stopped |
+| 7 | invalid option |
+| 10 | ruler used with `--fix` |
+| 11 | ruler used without files |
+| 12 | invalid config |
+| 13 | unhandled error |
+| 14 | cannot lint staged files |
+| 15 | interactive mode canceled |
 
 ## 🏟 Plugins
 

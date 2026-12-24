@@ -4,6 +4,8 @@ package config
 
 import (
 	_ "embed"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -24,19 +26,21 @@ type Config struct {
 	Ignore   IgnoreConfig   `toml:"ignore"`
 	Progress ProgressConfig `toml:"progress"`
 	Match    MatchConfig    `toml:"match"`
+	Rulesdir []string       `toml:"rulesdir"`
+	Dir      string         `toml:"-"`
 }
 
 // MatchConfig maps a file glob pattern to per-rule on/off overrides. It backs
 // the [match] section: for files matching the pattern, each listed rule is
 // switched on or off regardless of the global [rules] value.
-type MatchConfig map[string]map[string]string
+type MatchConfig map[string]map[string]any
 
 // OverrideRules returns the merged rule overrides that apply to filename.
 // Patterns are matched against the file's base name after sorting for
 // deterministic order; when several patterns match the same rule, the last
 // (alphabetically) matching pattern wins.
-func (m MatchConfig) OverrideRules(filename string) map[string]string {
-	out := map[string]string{}
+func (m MatchConfig) OverrideRules(filename string) map[string]any {
+	out := map[string]any{}
 	if len(m) == 0 {
 		return out
 	}
@@ -47,8 +51,11 @@ func (m MatchConfig) OverrideRules(filename string) map[string]string {
 	}
 	sort.Strings(keys)
 	for _, pat := range keys {
-		ok, err := filepath.Match(pat, base)
-		if err != nil || !ok {
+		name := base
+		if strings.Contains(pat, "/") {
+			name = filepath.ToSlash(filename)
+		}
+		if !matchGlob(pat, name) {
 			continue
 		}
 		for rule, val := range m[pat] {
@@ -105,7 +112,7 @@ func Merge(defaults, user Config) Config {
 	}
 	for pattern, rules := range user.Match {
 		if result.Match[pattern] == nil {
-			result.Match[pattern] = make(map[string]string)
+			result.Match[pattern] = make(map[string]any)
 		}
 		for rule, val := range rules {
 			result.Match[pattern][rule] = val
@@ -118,6 +125,8 @@ func Merge(defaults, user Config) Config {
 	// merge plugins — user list appended after defaults
 	result.Plugins = append(result.Plugins, user.Plugins...)
 
+	result.Rulesdir = append(result.Rulesdir, user.Rulesdir...)
+
 	// merge progress — user wins if non-zero
 	if user.Progress.Color != "" {
 		result.Progress.Color = user.Progress.Color
@@ -129,19 +138,92 @@ func Merge(defaults, user Config) Config {
 	return result
 }
 
-// Load reads .indra.toml from dir and merges it with the built-in defaults.
-// Returns the default config if the file is absent.
+const Name = ".indra.toml"
+
+func Find(dir string) (string, bool) {
+	current, err := filepath.Abs(dir)
+	if err != nil {
+		return "", false
+	}
+	for {
+		path := filepath.Join(current, Name)
+		if info, err := os.Stat(path); err == nil && !info.IsDir() {
+			return path, true
+		}
+		parent := filepath.Dir(current)
+		if parent == current {
+			return "", false
+		}
+		current = parent
+	}
+}
+
 func Load(dir string) (Config, error) {
 	result := Default()
-	path := filepath.Join(dir, ".indra.toml")
-	if _, err := os.Stat(path); os.IsNotExist(err) {
+	path, found := Find(dir)
+	if !found {
+		result.Dir, _ = filepath.Abs(dir)
 		return result, nil
 	}
 	var user Config
-	if _, err := toml.DecodeFile(path, &user); err != nil {
+	meta, err := toml.DecodeFile(path, &user)
+	var parseError toml.ParseError
+	if errors.As(err, &parseError) {
+		return result, fmt.Errorf("%s:%d: %s", path, parseError.Position.Line, parseError.Message)
+	}
+	if err != nil {
+		return result, fmt.Errorf("%s: %w", path, err)
+	}
+	for _, key := range meta.Undecoded() {
+		if key[0] != "rules" && key[0] != "match" {
+			return result, unknown(path, key.String())
+		}
+	}
+	if err := validate(path, user); err != nil {
 		return result, err
 	}
-	return Merge(result, user), nil
+	merged := Merge(result, user)
+	merged.Dir = filepath.Dir(path)
+	return merged, nil
+}
+
+func unknown(path, key string) error {
+	data, _ := os.ReadFile(path)
+	name := key[strings.LastIndex(key, ".")+1:]
+	line := 1
+	for i, text := range strings.Split(string(data), "\n") {
+		if strings.Contains(text, name) {
+			line = i + 1
+			break
+		}
+	}
+	return fmt.Errorf("%s:%d: unknown key %q", path, line, key)
+}
+
+func validate(path string, cfg Config) error {
+	check := func(rules map[string]any) error {
+		for rule, value := range rules {
+			switch v := value.(type) {
+			case map[string]any:
+				continue
+			case string:
+				if v == "on" || v == "off" {
+					continue
+				}
+			}
+			return fmt.Errorf("%s: rule %q must be \"on\", \"off\" or a table", path, rule)
+		}
+		return nil
+	}
+	if err := check(cfg.Rules); err != nil {
+		return err
+	}
+	for _, rules := range cfg.Match {
+		if err := check(rules); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // IsIgnored reports whether relPath is ignored by the pattern list.

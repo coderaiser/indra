@@ -18,8 +18,20 @@ import (
 
 // Options configures a ProcessFile or ProcessDir call.
 type Options struct {
-	plugins []runner.PluginItem
-	fix     bool
+	plugins  []runner.PluginItem
+	fix      bool
+	track    func(rule string) func()
+	fixCount int
+}
+
+func (o Options) WithFixCount(count int) Options {
+	o.fixCount = count
+	return o
+}
+
+func (o Options) WithTrack(track func(rule string) func()) Options {
+	o.track = track
+	return o
 }
 
 // Opt returns an Options with the given plugins and fix flag.
@@ -56,6 +68,8 @@ func ProcessFile(path string, opts Options, ov ...Overrides) ([]types.Place, err
 		Filename: path,
 		Fix:      opts.fix,
 		Plugins:  opts.plugins,
+		Track:    opts.track,
+		FixCount: opts.fixCount,
 		Siblings: func() map[string]bool { return siblingIdents(path) },
 	})
 	if err != nil {

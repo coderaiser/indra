@@ -2,11 +2,8 @@ package indra
 
 import (
 	_ "embed"
-	"errors"
 	"fmt"
-	"io"
-	"os"
-	"slices"
+	"path/filepath"
 	"strings"
 
 	"github.com/BurntSushi/toml"
@@ -15,14 +12,8 @@ import (
 	processor "coderaiser/indra/engine_processor"
 	runner "coderaiser/indra/engine_runner"
 	"coderaiser/indra/internal/config"
-	"coderaiser/indra/internal/formatter"
-	"coderaiser/indra/internal/formatter_progress_bar"
-	processor_go "coderaiser/indra/processor-go"
 	"coderaiser/indra/types"
 )
-
-// ErrInvalidOption is returned when an unknown flag is passed to Indra.
-var ErrInvalidOption = errors.New("invalid option")
 
 //go:embed cmd/indra/help.toml
 var helpToml []byte
@@ -81,21 +72,27 @@ func filterPlugins(items []runner.PluginItem, names []string) []runner.PluginIte
 	return out
 }
 
-// configForFile returns the effective loader.Config for a filename: the global
-// [rules] merged with any [match] overrides that apply to that file. An
-// override flips only Enabled; rule Options are preserved.
 func configForFile(cfg config.Config, filename string) loader.Config {
 	lc := cfg.ToLoaderConfig()
-	for rule, val := range cfg.Match.OverrideRules(filename) {
+	relative := filename
+	if absolute, err := filepath.Abs(filename); err == nil {
+		if rel, err := filepath.Rel(cfg.Dir, absolute); err == nil {
+			relative = rel
+		}
+	}
+	for rule, val := range cfg.Match.OverrideRules(relative) {
 		st := lc[rule]
-		st.Enabled = val == "on"
+		switch v := val.(type) {
+		case string:
+			st.Enabled = v == "on"
+		case map[string]any:
+			st.Enabled, st.Options = true, v
+		}
 		lc[rule] = st
 	}
 	return lc
 }
 
-// Lint runs all plugins against src.
-// Returns rewritten source, findings, and any parse error.
 func Lint(registry []loader.PluginFuncs, src []byte, fix bool) ([]byte, []types.Place, error) {
 	res, err := processor.Process(processor.Params{
 		Src:     src,
@@ -103,100 +100,4 @@ func Lint(registry []loader.PluginFuncs, src []byte, fix bool) ([]byte, []types.
 		Plugins: loadPlugins(registry, loader.DefaultConfig()),
 	})
 	return res.Out, res.Places, err
-}
-
-// Indra runs the CLI over the given files, printing findings.
-func Indra(registry []loader.PluginFuncs, args []string, w io.Writer) error {
-	for _, arg := range args {
-		if arg == "--help" || arg == "-h" {
-			fmt.Fprint(w, loadUsage())
-			return nil
-		}
-		if arg == "--version" || arg == "-v" {
-			fmt.Fprintln(w, VersionLine())
-			return nil
-		}
-	}
-
-	fix := false
-	formatterName := os.Getenv("INDRA_FORMATTER")
-	files := []string{}
-	var unknownFlags []string
-	for i := 0; i < len(args); i++ {
-		a := args[i]
-		switch {
-		case a == "--fix":
-			fix = true
-		case a == "-f", a == "--format":
-			if i+1 < len(args) {
-				i++
-				formatterName = args[i]
-			}
-		case strings.HasPrefix(a, "-f="):
-			formatterName = strings.TrimPrefix(a, "-f=")
-		case strings.HasPrefix(a, "--format="):
-			formatterName = strings.TrimPrefix(a, "--format=")
-		case strings.HasPrefix(a, "-"):
-			unknownFlags = append(unknownFlags, a)
-		default:
-			files = append(files, a)
-		}
-	}
-
-	if len(unknownFlags) > 0 {
-		fmt.Fprintf(w, "🐊 Invalid option `%s`.\n", unknownFlags[0])
-		return fmt.Errorf("%w: %s", ErrInvalidOption, unknownFlags[0])
-	}
-
-	if len(files) == 0 {
-		return nil
-	}
-
-	cfg, _ := config.Load(".")
-	ignore := append(slices.Clone(config.DefaultIgnorePatterns), cfg.Ignore.Patterns...)
-	formatter_progress_bar.Configure(formatter_progress_bar.Config{
-		Color:    cfg.Progress.Color,
-		MinCount: cfg.Progress.MinCount,
-	})
-
-	rawFiles, dirs := processor_go.ResolveArgs(files)
-	allFiles := processor_go.CollectFiles(rawFiles, dirs, ignore)
-	if len(allFiles) == 0 {
-		return nil
-	}
-
-	format := formatter.ChooseByName(formatterName)
-	failed := false
-	filesWithIssues := 0
-	errorsCount := 0
-	total := len(allFiles)
-
-	for i, filename := range allFiles {
-		fileItems := loadPlugins(registry, configForFile(cfg, filename))
-		if len(cfg.Plugins) > 0 {
-			fileItems = filterPlugins(fileItems, cfg.Plugins)
-		}
-		src, readErr := os.ReadFile(filename)
-		places, err := processor_go.ProcessFile(filename, processor_go.Opt(fileItems, fix))
-		if err != nil {
-			fmt.Fprintf(w, "file://%s: %v\n", filename, err)
-			failed = true
-			continue
-		}
-		_ = readErr
-		if len(places) > 0 {
-			filesWithIssues++
-			errorsCount += len(places)
-			failed = true
-		}
-		out := format(filename, src, places, i, total, filesWithIssues, errorsCount)
-		if out != "" {
-			fmt.Fprint(w, out)
-		}
-	}
-
-	if failed {
-		return errors.New("lint failed")
-	}
-	return nil
 }

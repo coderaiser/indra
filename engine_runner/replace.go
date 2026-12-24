@@ -44,7 +44,7 @@ func matchStatements(p RunParams, file *ast.File, src []byte) ([]types.Place, []
 	walkStmts(file, func(stmt ast.Stmt, path types.Path) {
 		for _, item := range p.Plugins {
 			rp, ok := item.Plugin.(loader.ReplacerPlugin)
-			if !ok {
+			if !ok || excluded(item, stmt) {
 				continue
 			}
 			matcher := rp.Match()
@@ -57,6 +57,7 @@ func matchStatements(p RunParams, file *ast.File, src []byte) ([]types.Place, []
 				if guard, ok := matcher[pattern]; ok && !guard(vars, path) {
 					continue
 				}
+				defer p.track(item.Rule)()
 				msg := rp.Report()
 				if item.Msg != "" {
 					msg = item.Msg

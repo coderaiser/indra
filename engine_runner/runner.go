@@ -38,6 +38,7 @@ type RunParams struct {
 	FixCount int // 0 defaults to 2
 	Plugins  []PluginItem
 	Siblings func() map[string]bool
+	Track    func(rule string) func()
 }
 
 // defaultFixCount is the convergence cap used when the caller leaves FixCount
@@ -67,6 +68,13 @@ type visitorCall struct {
 	item   PluginItem
 	visit  types.FindFn
 	plugin loader.TraverserPlugin
+}
+
+func (p RunParams) track(rule string) func() {
+	if p.Track == nil {
+		return func() {}
+	}
+	return p.Track(rule)
 }
 
 // spanPos carries a public types.Position plus the engine-internal end position.
@@ -128,6 +136,9 @@ func runOnce(p RunParams) []types.Place {
 	if len(typeVisitors) > 0 || len(patternVisitors) > 0 {
 		// reportFound builds the Place for a found path and fixes it if enabled.
 		reportFound := func(item PluginItem, tp loader.TraverserPlugin, pPath types.Path) {
+			if excluded(item, pPath.Node) {
+				return
+			}
 			msg := tp.Report(pPath)
 			if item.Msg != "" {
 				msg = item.Msg
@@ -162,9 +173,11 @@ func runOnce(p RunParams) []types.Place {
 			// Call type-keyed visitors (e.g. "*ast.File", "*ast.FuncDecl").
 			if key, ok := typeKey(n); ok {
 				for _, call := range typeVisitors[key] {
+					done := p.track(call.item.Rule)
 					call.visit(path, func(pushPath types.Path) {
 						reportFound(call.item, call.plugin, pushPath)
 					})
+					done()
 				}
 			}
 
@@ -205,7 +218,7 @@ func runOnce(p RunParams) []types.Place {
 		for pattern, tmpl := range rp.Replace() {
 			walkDecls(p.File, func(decl ast.Decl, idx int) {
 				vars := compare.CompareDecl(decl, pattern)
-				if vars == nil {
+				if vars == nil || excluded(item, decl) {
 					return
 				}
 				if guard, ok := matcher[pattern]; ok && !guard(vars, types.Path{Node: decl}) {

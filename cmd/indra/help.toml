@@ -29,3 +29,63 @@ desc = "force show progress bar"
 [[options]]
 flag = "--no-progress"
 desc = "hide progress bar"
+
+[[options]]
+flag = "--fix-count <n>"
+desc = "maximum count of fix passes"
+
+[[options]]
+flag = "-s, --staged"
+desc = "lint staged files"
+
+[[options]]
+flag = "--no-config"
+desc = "ignore .indra.toml"
+
+[[options]]
+flag = "--no-cache"
+desc = "do not use the cache"
+
+[[options]]
+flag = "--fresh"
+desc = "rebuild the cache"
+
+[[options]]
+flag = "--no-ci"
+desc = "ignore the CI environment variable"
+
+[[options]]
+flag = "--plugins <a,b>"
+desc = "run only these rules"
+
+[[options]]
+flag = "-t, --transform <a -> b>"
+desc = "replace pattern a with b"
+
+[[options]]
+flag = "--rulesdir <dir>"
+desc = "load replacer rules from TOML files"
+
+[[options]]
+flag = "--enable <rule>"
+desc = "turn a rule on in .indra.toml"
+
+[[options]]
+flag = "--disable <rule>"
+desc = "turn a rule off in .indra.toml"
+
+[[options]]
+flag = "--enable-all"
+desc = "turn on all rules that report"
+
+[[options]]
+flag = "--disable-all"
+desc = "turn off all rules that report"
+
+[[options]]
+flag = "--match <pattern>"
+desc = "move [rules] to [match] for the pattern"
+
+[[options]]
+flag = "--interactive"
+desc = "choose the formatter"

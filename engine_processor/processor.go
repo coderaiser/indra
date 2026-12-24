@@ -15,6 +15,8 @@ type Params struct {
 	Fix      bool
 	Plugins  []runner.PluginItem
 	Siblings func() map[string]bool
+	Track    func(rule string) func()
+	FixCount int
 }
 
 // Result is the engine_processor result shape, aliased from types so all
@@ -37,6 +39,8 @@ func Process(p Params) (Result, error) {
 		Fix:      p.Fix,
 		Plugins:  p.Plugins,
 		Siblings: p.Siblings,
+		Track:    p.Track,
+		FixCount: p.FixCount,
 	})
 	if p.Fix {
 		out, err := print(file, fset)

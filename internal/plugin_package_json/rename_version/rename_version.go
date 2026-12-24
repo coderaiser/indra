@@ -14,3 +14,5 @@ type Plugin struct{}
 
 func (Plugin) Report() string    { return Report() }
 func (Plugin) Replace() Replacer { return Replace() }
+
+func (Plugin) Processor() string { return "json" }
