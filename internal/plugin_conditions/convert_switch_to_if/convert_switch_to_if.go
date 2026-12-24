@@ -7,6 +7,7 @@ import (
 
 	"golang.org/x/tools/go/ast/astutil"
 
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
 
@@ -49,9 +50,32 @@ func Traverse() Traverser {
 // isConvertible reports whether the switch can become a chain of ifs: a
 // tag-based switch (no Init) where every non-default case has exactly one
 // value and contains a return (and no fallthrough).
+var hasPlainTag = CreateTypeChecker(
+	"-: node.Tag -> -",
+	"-: node.Init -> +",
+	"-: parentPath -> LabeledStmt",
+	"+: -> SwitchStmt",
+)
+
+var isReceive = CreateTypeChecker("+: node.Op -> <-")
+
+func hasSideEffects(p Path) bool {
+	found := false
+	p.Traverse(map[string]func(Path){
+		"*ast.CallExpr": func(cp Path) {
+			found = true
+			cp.Stop()
+		},
+		"*ast.UnaryExpr": func(up Path) {
+			found = found || isReceive(up)
+		},
+	})
+	return found
+}
+
 func isConvertible(p Path) bool {
 	sw := p.Node.(*ast.SwitchStmt)
-	if sw.Tag == nil || sw.Init != nil {
+	if !hasPlainTag(p) || hasSideEffects(Path{Node: sw.Tag}) {
 		return false
 	}
 	for _, clause := range sw.Body.List {
@@ -60,7 +84,7 @@ func isConvertible(p Path) bool {
 			return false
 		}
 		caseBodyPath := Path{Node: &ast.BlockStmt{List: cc.Body}, Stack: p.Stack}
-		if hasFallthrough(caseBodyPath) || !hasReturn(caseBodyPath) {
+		if hasFallthrough(caseBodyPath) || hasInnerBreak(caseBodyPath, cc.Body) || !hasReturn(caseBodyPath) {
 			return false
 		}
 	}
@@ -111,13 +135,17 @@ func hasReturn(p Path) bool {
 	return found
 }
 
+var isFallthrough = CreateTypeChecker(
+	"+: node.Tok -> fallthrough",
+)
+
 // hasFallthrough reports whether the sub-tree rooted at p contains a
 // fallthrough BranchStmt.
 func hasFallthrough(p Path) bool {
 	found := false
 	p.Traverse(map[string]func(Path){
 		"*ast.BranchStmt": func(bp Path) {
-			if bp.Node.(*ast.BranchStmt).Tok == token.FALLTHROUGH {
+			if isFallthrough(bp) {
 				found = true
 				bp.Stop()
 			}
@@ -126,12 +154,41 @@ func hasFallthrough(p Path) bool {
 	return found
 }
 
+var isUnlabeledBreak = CreateTypeChecker(
+	"-: node.Label -> +",
+	"+: node.Tok -> break",
+)
+
+func hasInnerBreak(p Path, body []ast.Stmt) bool {
+	found := false
+	skip := func(sp Path) { sp.Skip() }
+	p.Traverse(map[string]func(Path){
+		"*ast.ForStmt":        skip,
+		"*ast.RangeStmt":      skip,
+		"*ast.SwitchStmt":     skip,
+		"*ast.TypeSwitchStmt": skip,
+		"*ast.SelectStmt":     skip,
+		"*ast.FuncLit":        skip,
+		"*ast.BranchStmt": func(bp Path) {
+			if isUnlabeledBreak(bp) && bp.Node != body[len(body)-1] {
+				found = true
+				bp.Stop()
+			}
+		},
+	})
+	return found
+}
+
+var isBreak = CreateTypeChecker(
+	"+: node.Tok -> break",
+)
+
 // removeBreaks drops break statements from a case body. A break at the end of a
 // case body is meaningless once the switch becomes an if.
 func removeBreaks(stmts []ast.Stmt) []ast.Stmt {
 	out := make([]ast.Stmt, 0, len(stmts))
 	for _, s := range stmts {
-		if b, ok := s.(*ast.BranchStmt); ok && b.Tok == token.BREAK {
+		if isBreak(Path{Node: s}) {
 			continue
 		}
 		out = append(out, s)

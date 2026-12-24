@@ -4,9 +4,12 @@
 package convert_no_error_to_not_ok
 
 import (
-	"go/ast"
-
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
+)
+
+var isT = CreateTypeChecker(
+	"+: node.Name -> t",
 )
 
 func Report() string { return "convert NoError(err) to NotOk(err)" }
@@ -17,8 +20,7 @@ func Report() string { return "convert NoError(err) to NotOk(err)" }
 func Match() Matcher {
 	return Matcher{
 		"__a.NoError(__b)": func(vars Vars, _ Path) bool {
-			ident, ok := vars["__a"].(*ast.Ident)
-			return ok && ident.Name == "t"
+			return isT(Path{Node: vars["__a"]})
 		},
 	}
 }

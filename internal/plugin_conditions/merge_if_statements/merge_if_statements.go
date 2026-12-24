@@ -13,6 +13,7 @@ import (
 
 	"golang.org/x/tools/go/ast/astutil"
 
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
 
@@ -35,19 +36,21 @@ func Fix(p Path, _ map[string]any) {
 		stripPositions(block)
 	}
 }
+
+var isMergeable = CreateTypeChecker(
+	"-: node.Else -> +",
+	"-: node.Init -> +",
+	"-: node.Body.List.1 -> +",
+	"-: node.Body.List.0 -> !IfStmt",
+	"-: node.Body.List.0.Else -> +",
+	"-: node.Body.List.0.Init -> +",
+	"+: -> IfStmt",
+)
+
 func findMergeCandidate(p Path, push func(Path)) {
-	outer := p.Node.(*ast.IfStmt)
-	if outer.Else != nil || outer.Init != nil {
-		return
+	if isMergeable(p) {
+		push(p)
 	}
-	if len(outer.Body.List) != 1 {
-		return
-	}
-	inner, ok := outer.Body.List[0].(*ast.IfStmt)
-	if !ok || inner.Else != nil || inner.Init != nil {
-		return
-	}
-	push(p)
 }
 func Traverse() Traverser {
 	return Traverser{"*ast.IfStmt": findMergeCandidate}

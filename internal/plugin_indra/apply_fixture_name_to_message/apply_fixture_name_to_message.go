@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"strings"
 
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
 
@@ -61,10 +62,15 @@ func extractRuleName(p Path) string {
 	return result
 }
 
-var fixtureMethods = map[string]bool{
-	"Report": true, "Transform": true,
-	"NoReport": true, "NoTransform": true,
-}
+var isFixtureCall = CreateTypeChecker(
+	"-: node.Fun -> !SelectorExpr",
+	"-: node.Fun.X.Name -> !t",
+	"-: node.Args.0 -> !BasicLit",
+	"+: node.Fun.Sel.Name -> Report",
+	"+: node.Fun.Sel.Name -> Transform",
+	"+: node.Fun.Sel.Name -> NoReport",
+	"+: node.Fun.Sel.Name -> NoTransform",
+)
 
 func extractFixtureName(bodyPath Path) string {
 	result := ""
@@ -74,21 +80,10 @@ func extractFixtureName(bodyPath Path) string {
 				return
 			}
 			call := cp.Node.(*ast.CallExpr)
-			sel, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok {
+			if !isFixtureCall(cp) {
 				return
 			}
-			id, ok := sel.X.(*ast.Ident)
-			if !ok || id.Name != "t" || !fixtureMethods[sel.Sel.Name] {
-				return
-			}
-			if len(call.Args) < 1 {
-				return
-			}
-			lit, ok := call.Args[0].(*ast.BasicLit)
-			if !ok {
-				return
-			}
+			lit := call.Args[0].(*ast.BasicLit)
 			s := lit.Value
 			if len(s) >= 2 {
 				result = s[1 : len(s)-1]

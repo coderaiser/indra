@@ -9,6 +9,7 @@ import (
 	"go/ast"
 	"go/token"
 
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
 
@@ -58,24 +59,20 @@ func unparen(e ast.Expr) ast.Expr {
 	}
 }
 
-func reversible(op token.Token) bool {
-	switch op {
-	case token.GTR, token.GEQ, token.LSS, token.LEQ, token.LOR, token.LAND:
-		return true
-	}
-	return false
-}
+var reversible = CreateTypeChecker(
+	"+: node.Op -> >",
+	"+: node.Op -> >=",
+	"+: node.Op -> <",
+	"+: node.Op -> <=",
+	"+: node.Op -> ||",
+	"+: node.Op -> &&",
+)
 
 func findNegatedCondition(p Path, push func(Path)) {
 	u := p.Node.(*ast.UnaryExpr)
-	if u.Op != token.NOT {
-		return
+	if u.Op == token.NOT && reversible(Path{Node: unparen(u.X)}) {
+		push(p)
 	}
-	b, ok := unparen(u.X).(*ast.BinaryExpr)
-	if !ok || !reversible(b.Op) {
-		return
-	}
-	push(p)
 }
 
 func not(e ast.Expr) ast.Expr {

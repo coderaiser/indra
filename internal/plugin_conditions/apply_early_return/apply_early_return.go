@@ -12,6 +12,7 @@ import (
 
 	"golang.org/x/tools/go/ast/astutil"
 
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
 
@@ -53,15 +54,12 @@ func Fix(p Path, _ map[string]any) {
 }
 func findEarlyReturn(p Path, push func(Path)) {
 	ifStmt := p.Node.(*ast.IfStmt)
-	if ifStmt.Else == nil {
-		return
-	}
 
-	if _, ok := ifStmt.Else.(*ast.BlockStmt); !ok {
+	if !isUnwrappable(p) {
 		return
 	}
 	body := ifStmt.Body.List
-	if len(body) > 0 && isReturnLike(body[len(body)-1]) {
+	if len(body) > 0 && isReturnLike(Path{Node: body[len(body)-1]}) {
 		return
 	}
 
@@ -107,15 +105,17 @@ func enclosingFuncBody(p Path) *ast.BlockStmt {
 	return body
 }
 
-func isReturnLike(s ast.Stmt) bool {
-	switch s := s.(type) {
-	case *ast.ReturnStmt:
-		return true
-	case *ast.BranchStmt:
-		return s.Tok == token.BREAK || s.Tok == token.CONTINUE
-	}
-	return false
-}
+var isUnwrappable = CreateTypeChecker(
+	"-: node.Init -> +",
+	"+: node.Else -> BlockStmt",
+)
+
+var isReturnLike = CreateTypeChecker(
+	"+: -> ReturnStmt",
+	"+: node.Tok -> break",
+	"+: node.Tok -> continue",
+)
+
 func Traverse() Traverser {
 	return Traverser{"*ast.IfStmt": findEarlyReturn}
 }

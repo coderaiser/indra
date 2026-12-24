@@ -3,6 +3,7 @@ package convert_inspect_to_traverse
 import (
 	"go/ast"
 
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
 
@@ -27,7 +28,7 @@ func findInspectCalls(p Path, push func(Path)) {
 	}
 	p.Traverse(map[string]func(Path){
 		"*ast.CallExpr": func(callPath Path) {
-			if isInspectCall(callPath.Node.(*ast.CallExpr)) {
+			if isInspectCall(callPath) {
 				push(callPath)
 			}
 		},
@@ -35,17 +36,12 @@ func findInspectCalls(p Path, push func(Path)) {
 }
 
 // isInspectCall reports whether call is an ast.Inspect(f, fn) call expression.
-func isInspectCall(call *ast.CallExpr) bool {
-	sel, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	id, ok := sel.X.(*ast.Ident)
-	if !ok || id.Name != "ast" {
-		return false
-	}
-	return sel.Sel != nil && sel.Sel.Name == "Inspect"
-}
+var isInspectCall = CreateTypeChecker(
+	"-: node.Fun -> !SelectorExpr",
+	"-: node.Fun.X -> !Ident",
+	"-: node.Fun.X.Name -> !ast",
+	"+: node.Fun.Sel.Name -> Inspect",
+)
 
 // hasTraverser reports whether the file declares a function returning the
 // Traverser type — the marker of an AST-walking plugin file.

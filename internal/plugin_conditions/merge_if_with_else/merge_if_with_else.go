@@ -12,6 +12,7 @@ import (
 
 	"golang.org/x/tools/go/ast/astutil"
 
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
 
@@ -41,20 +42,21 @@ func Fix(p Path, _ map[string]any) {
 	ifStmt.Else = nil
 	stripPositions(enclosingFuncBody(p))
 }
+
+var hasElseIf = CreateTypeChecker(
+	"-: node.Else -> !IfStmt",
+	"-: node.Init -> +",
+	"-: node.Else.Init -> +",
+	"-: node.Else.Else -> +",
+	"+: -> IfStmt",
+)
+
 func findMergeWithElse(p Path, push func(Path)) {
+	if !hasElseIf(p) {
+		return
+	}
 	ifStmt := p.Node.(*ast.IfStmt)
-	elseIf, ok := ifStmt.Else.(*ast.IfStmt)
-	if !ok {
-		return
-	}
-
-	if ifStmt.Init != nil || elseIf.Init != nil {
-		return
-	}
-
-	if elseIf.Else != nil {
-		return
-	}
+	elseIf := ifStmt.Else.(*ast.IfStmt)
 	if !equalBodies(ifStmt.Body, elseIf.Body) {
 		return
 	}

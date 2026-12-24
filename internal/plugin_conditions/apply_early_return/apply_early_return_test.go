@@ -69,4 +69,9 @@ func TestApplyEarlyReturn(t *testing.T) {
 		t.NoReport("else-if")
 		t.End()
 	})
+
+	Test(t, "conditions/apply-early-return: no report: if-init", func(t *T) {
+		t.NoReport("if-init")
+		t.End()
+	})
 }

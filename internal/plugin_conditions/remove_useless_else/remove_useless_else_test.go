@@ -54,4 +54,19 @@ func TestRemoveUselessElse(t *testing.T) {
 		t.NoReport("empty-body")
 		t.End()
 	})
+
+	Test(t, "conditions/remove-useless-else: no report: if-init", func(t *T) {
+		t.NoReport("if-init")
+		t.End()
+	})
+
+	Test(t, "conditions/remove-useless-else: no report: else-if-return", func(t *T) {
+		t.NoReport("else-if-return")
+		t.End()
+	})
+
+	Test(t, "conditions/remove-useless-else: no report: labeled-if", func(t *T) {
+		t.NoReport("labeled-if")
+		t.End()
+	})
 }

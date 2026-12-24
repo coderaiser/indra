@@ -4,15 +4,21 @@ import (
 	"go/ast"
 	"strings"
 
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
 
 // fixtureMethods are the callback methods whose first string argument names a
 // fixture file used by the surrounding Test(t, msg, ...) call.
-var fixtureMethods = map[string]bool{
-	"Report": true, "Transform": true,
-	"NoReport": true, "NoTransform": true,
-}
+var isFixtureCall = CreateTypeChecker(
+	"-: node.Fun -> !SelectorExpr",
+	"-: node.Fun.X.Name -> !t",
+	"-: node.Args.0 -> !BasicLit",
+	"+: node.Fun.Sel.Name -> Report",
+	"+: node.Fun.Sel.Name -> Transform",
+	"+: node.Fun.Sel.Name -> NoReport",
+	"+: node.Fun.Sel.Name -> NoTransform",
+)
 
 func Report(_ Path) string { return "replace test message" }
 
@@ -70,26 +76,15 @@ func extractVerb(fnLit *ast.FuncLit) string {
 func extractFixtureName(bodyPath Path) string {
 	result := ""
 	bodyPath.Traverse(map[string]func(Path){
-		"*ast.CallExpr": func(callPath Path) {
+		"*ast.CallExpr": func(cp Path) {
 			if result != "" {
 				return
 			}
-			call := callPath.Node.(*ast.CallExpr)
-			sel, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok {
+			call := cp.Node.(*ast.CallExpr)
+			if !isFixtureCall(cp) {
 				return
 			}
-			id, ok := sel.X.(*ast.Ident)
-			if !ok || id.Name != "t" || !fixtureMethods[sel.Sel.Name] {
-				return
-			}
-			if len(call.Args) < 1 {
-				return
-			}
-			lit, ok := call.Args[0].(*ast.BasicLit)
-			if !ok {
-				return
-			}
+			lit := call.Args[0].(*ast.BasicLit)
 			s := lit.Value
 			if len(s) >= 2 {
 				result = s[1 : len(s)-1]
@@ -107,15 +102,7 @@ func hasMismatch(p Path) bool {
 	p.Traverse(map[string]func(Path){
 		"*ast.CallExpr": func(callPath Path) {
 			call := callPath.Node.(*ast.CallExpr)
-			ident, ok := call.Fun.(*ast.Ident)
-			if !ok || ident.Name != "Test" || len(call.Args) < 3 {
-				return
-			}
-			msgLit, ok := call.Args[1].(*ast.BasicLit)
-			if !ok {
-				return
-			}
-			fnLit, ok := call.Args[2].(*ast.FuncLit)
+			msgLit, fnLit, ok := testCallParts(call)
 			if !ok {
 				return
 			}
@@ -186,23 +173,17 @@ func fixTestCall(callPath Path) {
 	fixMessage(msgLit, verb, fixtureName)
 }
 
+var isTestCall = CreateTypeChecker(
+	"-: node.Fun.Name -> !Test",
+	"-: node.Args.1 -> !BasicLit",
+	"+: node.Args.2 -> FuncLit",
+)
+
 func testCallParts(call *ast.CallExpr) (*ast.BasicLit, *ast.FuncLit, bool) {
-	ident, ok := call.Fun.(*ast.Ident)
-	if !ok || ident.Name != "Test" || len(call.Args) < 3 {
+	if !isTestCall(Path{Node: call}) {
 		return nil, nil, false
 	}
-
-	msgLit, ok := call.Args[1].(*ast.BasicLit)
-	if !ok {
-		return nil, nil, false
-	}
-
-	fnLit, ok := call.Args[2].(*ast.FuncLit)
-	if !ok {
-		return nil, nil, false
-	}
-
-	return msgLit, fnLit, true
+	return call.Args[1].(*ast.BasicLit), call.Args[2].(*ast.FuncLit), true
 }
 
 func fixMessage(msgLit *ast.BasicLit, verb, fixtureName string) {

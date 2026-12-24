@@ -44,14 +44,19 @@ func Traverse() Traverser {
 	return Traverser{"*ast.BinaryExpr": findBooleanComparison}
 }
 
+var isEquality = operator.CreateTypeChecker(
+	"+: node.Op -> ==",
+	"+: node.Op -> !=",
+)
+
 // findBooleanComparison matches == / != comparisons against true or false
 // whose left operand is statically boolean.
 func findBooleanComparison(p Path, push func(Path)) {
 	e := p.Node.(*ast.BinaryExpr)
-	if e.Op != token.EQL && e.Op != token.NEQ {
+	if !isEquality(p) {
 		return
 	}
-	if !isBoolLit(e.Y) {
+	if !isBoolLit(Path{Node: e.Y}) {
 		return
 	}
 	if !isBoolOperand(p, e.X) {
@@ -61,10 +66,11 @@ func findBooleanComparison(p Path, push func(Path)) {
 }
 
 // isBoolLit reports whether n is the predeclared true or false identifier.
-func isBoolLit(n ast.Expr) bool {
-	id, ok := n.(*ast.Ident)
-	return ok && (id.Name == "true" || id.Name == "false")
-}
+var isBoolLit = operator.CreateTypeChecker(
+	"-: -> !Ident",
+	"+: node.Name -> true",
+	"+: node.Name -> false",
+)
 
 // isBoolOperand reports whether the compared expression is statically boolean:
 // a boolean-shaped expression, or an identifier declared bool.
@@ -79,22 +85,21 @@ func isBoolOperand(p Path, e ast.Expr) bool {
 	return identIsBool(p, id)
 }
 
+var hasBoolOperator = operator.CreateTypeChecker(
+	"+: node.Op -> !",
+	"+: node.Op -> &&",
+	"+: node.Op -> ||",
+	"+: node.Op -> ==",
+	"+: node.Op -> !=",
+	"+: node.Op -> <",
+	"+: node.Op -> >",
+	"+: node.Op -> <=",
+	"+: node.Op -> >=",
+)
+
 // exprIsBool reports whether e's shape guarantees a bool result.
 func exprIsBool(e ast.Expr) bool {
-	found := false
-	switch e := e.(type) {
-	case *ast.UnaryExpr:
-		found = e.Op == token.NOT
-	case *ast.BinaryExpr:
-		switch e.Op {
-		case token.LAND, token.LOR, token.EQL, token.NEQ,
-			token.LSS, token.GTR, token.LEQ, token.GEQ:
-			found = true
-		}
-	case *ast.ParenExpr:
-		found = exprIsBool(e.X)
-	}
-	return found
+	return hasBoolOperator(Path{Node: ast.Unparen(e)})
 }
 
 // identIsBool reports whether the visible declaration of id states bool.

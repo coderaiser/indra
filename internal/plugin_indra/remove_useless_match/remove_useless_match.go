@@ -3,6 +3,7 @@ package remove_useless_match
 import (
 	"go/ast"
 
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
 
@@ -44,6 +45,10 @@ func findUselessMatch(p Path, push func(Path)) {
 	})
 }
 
+var hasNilValue = CreateTypeChecker(
+	"+: node.Value.Name -> nil",
+)
+
 // isUselessMatch reports whether fn returns an empty Matcher or a Matcher
 // whose every guard is nil. Either form makes Match() deletable: an empty
 // Matcher does nothing, and all-nil guards are no-ops.
@@ -56,38 +61,29 @@ func isUselessMatch(fn *ast.FuncDecl) bool {
 		return true
 	}
 	for _, elt := range lit.Elts {
-		kv := elt.(*ast.KeyValueExpr)
-		ident, ok := kv.Value.(*ast.Ident)
-		if !ok || ident.Name != "nil" {
+		if !hasNilValue(Path{Node: elt}) {
 			return false
 		}
 	}
 	return true
 }
 
+var returnsLiteralMatcher = CreateTypeChecker(
+	"-: node.Type.Results.List.1 -> +",
+	"-: node.Type.Results.List.0.Type.Name -> !Matcher",
+	"-: node.Body.List.1 -> +",
+	"-: node.Body.List.0 -> !ReturnStmt",
+	"-: node.Body.List.0.Results.1 -> +",
+	"+: node.Body.List.0.Results.0 -> CompositeLit",
+)
+
 // matcherLit returns the Matcher{...} composite literal returned by fn, or nil
 // if fn does not have the func Match() Matcher { return Matcher{...} } shape.
 func matcherLit(fn *ast.FuncDecl) *ast.CompositeLit {
-	results := fn.Type.Results
-	if results == nil || len(results.List) != 1 {
+	if !returnsLiteralMatcher(Path{Node: fn}) {
 		return nil
 	}
-	ident, ok := results.List[0].Type.(*ast.Ident)
-	if !ok || ident.Name != "Matcher" {
-		return nil
-	}
-	if len(fn.Body.List) != 1 {
-		return nil
-	}
-	retStmt, ok := fn.Body.List[0].(*ast.ReturnStmt)
-	if !ok || len(retStmt.Results) != 1 {
-		return nil
-	}
-	lit, ok := retStmt.Results[0].(*ast.CompositeLit)
-	if !ok {
-		return nil
-	}
-	return lit
+	return fn.Body.List[0].(*ast.ReturnStmt).Results[0].(*ast.CompositeLit)
 }
 
 // Plugin wraps the rule for the registry: an AST-walking plugin.

@@ -3,6 +3,7 @@ package convert_for_to_create
 import (
 	"go/ast"
 
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
 
@@ -25,6 +26,16 @@ func Traverse() Traverser {
 	return Traverser{"*ast.File": findForCalls}
 }
 
+var isFor = CreateTypeChecker(
+	"-: node.X.Name -> !indratest",
+	"+: node.Sel.Name -> For",
+)
+
+var isT = CreateTypeChecker(
+	"-: node.X.Name -> !indratest",
+	"+: node.Sel.Name -> T",
+)
+
 func findForCalls(p Path, push func(Path)) {
 	if hasForCall(p) {
 		push(p)
@@ -37,9 +48,7 @@ func hasForCall(p Path) bool {
 	found := false
 	p.Traverse(map[string]func(Path){
 		"*ast.SelectorExpr": func(sp Path) {
-			sel := sp.Node.(*ast.SelectorExpr)
-			id, ok := sel.X.(*ast.Ident)
-			if ok && id.Name == "indratest" && sel.Sel != nil && sel.Sel.Name == "For" {
+			if isFor(sp) {
 				found = true
 				sp.Stop()
 			}
@@ -67,12 +76,7 @@ func rewriteCalls(p Path) {
 	p.Traverse(map[string]func(Path){
 		"*ast.CallExpr": func(cp Path) {
 			call := cp.Node.(*ast.CallExpr)
-			sel, ok := call.Fun.(*ast.SelectorExpr)
-			if !ok {
-				return
-			}
-			id, ok := sel.X.(*ast.Ident)
-			if ok && id.Name == "indratest" && sel.Sel != nil && sel.Sel.Name == "For" {
+			if isFor(Path{Node: call.Fun}) {
 				call.Fun = ast.NewIdent("CreateTest")
 			}
 		},
@@ -84,12 +88,7 @@ func rewriteT(p Path) {
 	p.Traverse(map[string]func(Path){
 		"*ast.StarExpr": func(sp Path) {
 			star := sp.Node.(*ast.StarExpr)
-			sel, ok := star.X.(*ast.SelectorExpr)
-			if !ok {
-				return
-			}
-			id, ok := sel.X.(*ast.Ident)
-			if ok && id.Name == "indratest" && sel.Sel != nil && sel.Sel.Name == "T" {
+			if isT(Path{Node: star.X}) {
 				star.X = ast.NewIdent("T")
 			}
 		},

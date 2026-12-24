@@ -59,4 +59,24 @@ func TestConvertSwitchToIf(t *testing.T) {
 		t.Transform("nested-switch")
 		t.End()
 	})
+
+	Test(t, "conditions/convert-switch-to-if: no report: call-tag", func(t *T) {
+		t.NoReport("call-tag")
+		t.End()
+	})
+
+	Test(t, "conditions/convert-switch-to-if: no report: receive-tag", func(t *T) {
+		t.NoReport("receive-tag")
+		t.End()
+	})
+
+	Test(t, "conditions/convert-switch-to-if: no report: labeled-switch", func(t *T) {
+		t.NoReport("labeled-switch")
+		t.End()
+	})
+
+	Test(t, "conditions/convert-switch-to-if: no report: nested-break", func(t *T) {
+		t.NoReport("nested-break")
+		t.End()
+	})
 }

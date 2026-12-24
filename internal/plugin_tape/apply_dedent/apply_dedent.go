@@ -5,6 +5,7 @@ package apply_dedent
 import (
 	"go/ast"
 
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
 
@@ -24,23 +25,18 @@ func Traverse() Traverser {
 
 // findDedent pushes a CallExpr when it is a dedent.Dedent call whose single
 // argument is a string literal, wherever it appears in the tree.
+var isDedent = CreateTypeChecker(
+	"-: node.Fun -> !SelectorExpr",
+	"-: node.Fun.X.Name -> !dedent",
+	"-: node.Fun.Sel.Name -> !Dedent",
+	"-: node.Args.1 -> +",
+	"+: node.Args.0 -> BasicLit",
+)
+
 func findDedent(p Path, push func(Path)) {
-	call := p.Node.(*ast.CallExpr)
-	sel, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok {
-		return
+	if isDedent(p) {
+		push(p)
 	}
-	recv, ok := sel.X.(*ast.Ident)
-	if !ok || recv.Name != "dedent" || sel.Sel.Name != "Dedent" {
-		return
-	}
-	if len(call.Args) != 1 {
-		return
-	}
-	if _, ok := call.Args[0].(*ast.BasicLit); !ok {
-		return
-	}
-	push(p)
 }
 
 // Plugin wraps the rule for the registry: an AST-walking plugin.

@@ -12,6 +12,7 @@ import (
 	"go/token"
 	"strings"
 
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
 
@@ -46,7 +47,7 @@ func findUselessComparisons(p Path, push func(Path)) {
 	}
 	p.Traverse(map[string]func(Path){
 		"*ast.BinaryExpr": func(binaryPath Path) {
-			if isCompareNil(binaryPath.Node.(*ast.BinaryExpr)) {
+			if isCompareNil(binaryPath) {
 				push(binaryPath)
 			}
 		},
@@ -76,28 +77,16 @@ func hasPluginStruct(file *ast.File) bool {
 // isCompareNil reports whether binary is a `compare.GetTemplateValues(...) != nil`
 // expression: a not-equal comparison whose left side is a GetTemplateValues
 // call on the compare selector and whose right side is nil.
-func isCompareNil(binary *ast.BinaryExpr) bool {
-	if binary.Op != token.NEQ {
-		return false
-	}
-	call, ok := binary.X.(*ast.CallExpr)
-	if !ok {
-		return false
-	}
-	sel, ok := call.Fun.(*ast.SelectorExpr)
-	if !ok {
-		return false
-	}
-	id, ok := sel.X.(*ast.Ident)
-	if !ok || id.Name != "compare" {
-		return false
-	}
-	if sel.Sel == nil || sel.Sel.Name != "GetTemplateValues" {
-		return false
-	}
-	nilIdent, ok := binary.Y.(*ast.Ident)
-	return ok && nilIdent.Name == "nil"
-}
+var isCompareNil = CreateTypeChecker(
+	"-: node.Op -> !!=",
+	"-: node.X -> !CallExpr",
+	"-: node.X.Fun -> !SelectorExpr",
+	"-: node.X.Fun.X -> !Ident",
+	"-: node.X.Fun.X.Name -> !compare",
+	"-: node.X.Fun.Sel.Name -> !GetTemplateValues",
+	"-: node.Y -> !Ident",
+	"+: node.Y.Name -> nil",
+)
 
 // retargetImport turns the "coderaiser/indra/compare" import spec into the
 // operator dot-import.
