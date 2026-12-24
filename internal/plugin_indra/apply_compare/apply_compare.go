@@ -24,7 +24,7 @@ func Fix(p Path, _ map[string]any) {
 	binary := p.Node.(*ast.BinaryExpr)
 	call := binary.X.(*ast.CallExpr)
 	call.Fun = ast.NewIdent("Compare")
-	p.Replace(call)
+	ReplaceWith(p, call)
 	file, _ := p.FindParent(func(parent Path) bool {
 		_, isFile := parent.Node.(*ast.File)
 		return isFile

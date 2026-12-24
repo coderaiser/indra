@@ -119,6 +119,7 @@ func runOnce(p RunParams) []types.Place {
 		replaced = replaceNodes(p)
 	}
 	declared := declarations(p.File)
+	lines := tokenLines(p.Fset, p.File)
 
 	stores := types.NewStores()
 	enter, exit := collectVisitors(p, stores)
@@ -195,6 +196,7 @@ func runOnce(p RunParams) []types.Place {
 	if p.Fix {
 		places = append(places, replaced...)
 		dropComments(p.Fset, p.File, declared)
+		collapse(p.Fset, p.File, lines)
 	} else {
 		places = append(places, replaceNodes(p)...)
 	}

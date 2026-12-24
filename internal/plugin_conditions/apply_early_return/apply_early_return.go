@@ -47,7 +47,7 @@ func Fix(p Path, _ map[string]any) {
 	ifStmt.Body.List = append(ifStmt.Body.List, &ast.ReturnStmt{})
 	elseBlock := ifStmt.Else.(*ast.BlockStmt)
 	for i := len(elseBlock.List) - 1; i >= 0; i-- {
-		p.InsertAfter(elseBlock.List[i])
+		InsertAfter(p, elseBlock.List[i])
 	}
 	ifStmt.Else = nil
 	stripPositions(enclosingFuncBody(p))

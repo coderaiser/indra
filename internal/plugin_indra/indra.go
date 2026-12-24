@@ -4,6 +4,10 @@ import (
 	"coderaiser/indra/internal/plugin_indra/apply_compare"
 	"coderaiser/indra/internal/plugin_indra/apply_exports_order"
 	"coderaiser/indra/internal/plugin_indra/apply_fixture_name_to_message"
+	"coderaiser/indra/internal/plugin_indra/apply_insert_after"
+	"coderaiser/indra/internal/plugin_indra/apply_insert_before"
+	"coderaiser/indra/internal/plugin_indra/apply_remove"
+	"coderaiser/indra/internal/plugin_indra/apply_replace_with"
 	"coderaiser/indra/internal/plugin_indra/convert_for_to_create"
 	"coderaiser/indra/internal/plugin_indra/convert_inspect_to_traverse"
 	"coderaiser/indra/internal/plugin_indra/remove_useless_match"
@@ -21,5 +25,9 @@ func Rules() []types.Rule {
 		{Name: "apply-fixture-name-to-message", Plugin: apply_fixture_name_to_message.Plugin{}},
 		{Name: "convert-inspect-to-traverse", Plugin: convert_inspect_to_traverse.Plugin{}},
 		{Name: "apply-compare", Plugin: apply_compare.Plugin{}},
+		{Name: "apply-insert-before", Plugin: apply_insert_before.Plugin{}},
+		{Name: "apply-insert-after", Plugin: apply_insert_after.Plugin{}},
+		{Name: "apply-remove", Plugin: apply_remove.Plugin{}},
+		{Name: "apply-replace-with", Plugin: apply_replace_with.Plugin{}},
 	}
 }

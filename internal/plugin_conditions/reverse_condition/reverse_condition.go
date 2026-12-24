@@ -46,7 +46,7 @@ func Fix(p Path, _ map[string]any) {
 		repl = &ast.BinaryExpr{X: not(b.X), Op: token.LOR, Y: not(b.Y)}
 	}
 
-	p.Replace(repl)
+	ReplaceWith(p, repl)
 }
 
 func unparen(e ast.Expr) ast.Expr {

@@ -19,7 +19,7 @@ func Fix(p Path, _ map[string]any) {
 	sw := p.Node.(*ast.SwitchStmt)
 	for _, clause := range sw.Body.List {
 		cc := clause.(*ast.CaseClause)
-		p.InsertBefore(&ast.IfStmt{
+		InsertBefore(p, &ast.IfStmt{
 			Cond: &ast.BinaryExpr{
 				X:  sw.Tag,
 				Op: token.EQL,
@@ -28,7 +28,7 @@ func Fix(p Path, _ map[string]any) {
 			Body: &ast.BlockStmt{List: removeBreaks(cc.Body)},
 		})
 	}
-	p.Delete()
+	Remove(p)
 	// Normalize the enclosing block's source positions so go/printer flows the
 	// new ifs and the trailing statements contiguously instead of "catching up"
 	// to the stale positions left behind by the removed switch.

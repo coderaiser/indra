@@ -17,7 +17,7 @@ func Report(_ Path) string { return "apply dedent" }
 // import. p.Node is the pushed CallExpr; nothing here needs options.
 func Fix(p Path, _ map[string]any) {
 	call := p.Node.(*ast.CallExpr)
-	p.Replace(call.Args[0])
+	ReplaceWith(p, call.Args[0])
 }
 
 func Traverse() Traverser {

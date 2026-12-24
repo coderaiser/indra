@@ -9,9 +9,9 @@ import (
 )
 
 func TestRules(t *testing.T) {
-	Test(t, "conditions: Rules returns 9 rules", func(t *T) {
+	Test(t, "conditions: Rules returns 16 rules", func(t *T) {
 		result := len(Rules())
-		t.Equal(result, 9)
+		t.Equal(result, 16)
 
 		t.End()
 	})

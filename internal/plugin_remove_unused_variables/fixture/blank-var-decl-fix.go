@@ -3,5 +3,4 @@
 package fixture
 
 func F() {
-
 }
