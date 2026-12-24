@@ -8,6 +8,7 @@ import (
 	"go/token"
 	"reflect"
 	"strings"
+	"sync"
 )
 
 // Vars holds bound pattern holes keyed by hole name.
@@ -29,10 +30,17 @@ type BodySlice struct {
 func (BodySlice) Pos() token.Pos { return token.NoPos }
 func (BodySlice) End() token.Pos { return token.NoPos }
 
-// GetTemplateValues matches node against a pattern string and returns the
-// bound holes (Vars), or nil when there is no match.
 func GetTemplateValues(node ast.Node, pattern string) Vars {
-	pat := parsePattern(pattern)
+	forms := compiled(pattern)
+	var pat ast.Node
+	switch node.(type) {
+	case ast.Expr:
+		pat = forms.expr
+	case ast.Decl:
+		pat = forms.decl
+	default:
+		pat = forms.stmt
+	}
 	if pat == nil {
 		return nil
 	}
@@ -43,15 +51,36 @@ func GetTemplateValues(node ast.Node, pattern string) Vars {
 	return vars
 }
 
-// parsePattern parses a statement-level pattern into an ast.Node.
-// The __body sentinel is preprocessed so the pattern parses as valid Go.
+type forms struct {
+	stmt ast.Node
+	expr ast.Node
+	decl ast.Node
+}
+
+var cache sync.Map
+
+func compiled(pattern string) forms {
+	if value, ok := cache.Load(pattern); ok {
+		return value.(forms)
+	}
+	parsed := forms{stmt: parsePattern(pattern), decl: parseDeclPattern(pattern)}
+	if expr, err := parser.ParseExpr(pattern); err == nil {
+		parsed.expr = expr
+	}
+	value, _ := cache.LoadOrStore(pattern, parsed)
+	return value.(forms)
+}
+
 func parsePattern(s string) ast.Node {
-	s = strings.ReplaceAll(s, "{ __body }", "{ __body() }")
 	file, err := parser.ParseFile(token.NewFileSet(), "pattern.go", "package p; func _() { "+s+" }", 0)
 	if err != nil {
 		return nil
 	}
-	return file.Decls[0].(*ast.FuncDecl).Body.List[0]
+	list := file.Decls[0].(*ast.FuncDecl).Body.List
+	if len(list) == 0 {
+		return nil
+	}
+	return list[0]
 }
 
 // matchNode checks pat against real, while recording hole bindings in vars.
@@ -60,19 +89,8 @@ func matchNode(pat ast.Node, real ast.Node, vars Vars) bool {
 		return real == nil
 	}
 
-	// __body sentinel: a block containing only __body() captures the real
-	// block's statement list as BodySlice.
-	if patBlock, ok := pat.(*ast.BlockStmt); ok && len(patBlock.List) == 1 {
-		if expr, ok := patBlock.List[0].(*ast.ExprStmt); ok {
-			if call, ok := expr.X.(*ast.CallExpr); ok {
-				if fn, ok := call.Fun.(*ast.Ident); ok && fn.Name == "__body" {
-					if realBlock, ok := real.(*ast.BlockStmt); ok {
-						vars["__body"] = BodySlice{Stmts: realBlock.List}
-						return true
-					}
-				}
-			}
-		}
+	if handled, ok := matchSpecial(pat, real, vars); handled {
+		return ok
 	}
 
 	// __ discard hole: match any node, do not store.
@@ -80,7 +98,15 @@ func matchNode(pat ast.Node, real ast.Node, vars Vars) bool {
 		return true
 	}
 
-	// named hole __name: bind any node, enforce linked equality on repeat.
+	if ident, ok := pat.(*ast.Ident); ok && ident.Name == "__identifier" {
+		_, isIdent := real.(*ast.Ident)
+		return isIdent && bind(ident.Name, real, vars)
+	}
+
+	if ident, ok := pat.(*ast.Ident); ok && ident.Name == "__bool" {
+		value, isIdent := real.(*ast.Ident)
+		return isIdent && (value.Name == "true" || value.Name == "false") && bind(ident.Name, real, vars)
+	}
 	if ident, ok := pat.(*ast.Ident); ok && strings.HasPrefix(ident.Name, "__") && ident.Name != "__" {
 		// __array only matches a CompositeLit whose type is an ArrayType.
 		if ident.Name == "__array" {
@@ -145,8 +171,21 @@ func bind(name string, real ast.Node, vars Vars) bool {
 
 // printed returns the canonical go/format output for a node.
 func printed(n ast.Node) string {
-	if n == nil {
+	switch v := n.(type) {
+	case nil:
 		return ""
+	case ArgSlice:
+		parts := make([]string, len(v.Args))
+		for i, arg := range v.Args {
+			parts[i] = printed(arg)
+		}
+		return strings.Join(parts, ", ")
+	case BodySlice:
+		parts := make([]string, len(v.Stmts))
+		for i, stmt := range v.Stmts {
+			parts[i] = printed(stmt)
+		}
+		return strings.Join(parts, "\n")
 	}
 	var buf bytes.Buffer
 	_ = format.Node(&buf, token.NewFileSet(), n)
@@ -227,22 +266,64 @@ func matchField(name string, pf, rf reflect.Value, vars Vars) bool {
 	}
 }
 
-// matchSliceLike matches a slice field, handling the __args hole.
-func matchSliceLike(pf, rf reflect.Value, vars Vars) bool {
-	// A slice containing only a __args hole captures the whole real slice.
-	if pf.Len() == 1 {
-		expr, ok := pf.Index(0).Interface().(ast.Expr)
-		if ok {
-			if ident, ok := expr.(*ast.Ident); ok && ident.Name == "__args" {
-				var args []ast.Expr
-				for i := 0; i < rf.Len(); i++ {
-					if e, ok := rf.Index(i).Interface().(ast.Expr); ok {
-						args = append(args, e)
-					}
-				}
-				vars["__args"] = ArgSlice{Args: args}
-				return true
+func matchSpecial(pat, real ast.Node, vars Vars) (bool, bool) {
+	switch p := pat.(type) {
+	case *ast.BasicLit:
+		name := strings.Trim(p.Value, `"`)
+		if p.Kind != token.STRING || !strings.HasPrefix(name, "__") {
+			return false, false
+		}
+		lit, ok := real.(*ast.BasicLit)
+		return true, ok && lit.Kind == token.STRING && bind(name, lit, vars)
+	case *ast.ExprStmt:
+		if ident, ok := p.X.(*ast.Ident); ok && ident.Name == "__nop" {
+			_, empty := real.(*ast.EmptyStmt)
+			return true, empty
+		}
+	case *ast.GenDecl:
+		if name, ok := importHole(p); ok {
+			decl, ok := real.(*ast.GenDecl)
+			if !ok || decl.Tok != token.IMPORT {
+				return true, false
 			}
+			vars[name] = decl
+			return true, true
+		}
+	}
+	return false, false
+}
+
+func importHole(decl *ast.GenDecl) (string, bool) {
+	if decl.Tok != token.IMPORT || len(decl.Specs) != 1 {
+		return "", false
+	}
+	spec := decl.Specs[0].(*ast.ImportSpec)
+	name := strings.Trim(spec.Path.Value, `"`)
+	return name, name == "__imports"
+}
+
+func restName(element any) (string, bool) {
+	switch e := element.(type) {
+	case *ast.Ident:
+		return e.Name, strings.HasPrefix(e.Name, "__args")
+	case *ast.ExprStmt:
+		expr := e.X
+		if call, ok := expr.(*ast.CallExpr); ok && len(call.Args) == 0 {
+			expr = call.Fun
+		}
+		ident, ok := expr.(*ast.Ident)
+		if !ok {
+			return "", false
+		}
+		return ident.Name, strings.HasPrefix(ident.Name, "__body") || strings.HasPrefix(ident.Name, "__args")
+	}
+	return "", false
+}
+
+func matchSliceLike(pf, rf reflect.Value, vars Vars) bool {
+	for i := 0; i < pf.Len(); i++ {
+		if name, ok := restName(pf.Index(i).Interface()); ok {
+			return matchRest(name, i, pf, rf, vars)
 		}
 	}
 
@@ -250,15 +331,45 @@ func matchSliceLike(pf, rf reflect.Value, vars Vars) bool {
 		return false
 	}
 
-	for i := 0; i < pf.Len(); i++ {
-		if pf.Index(i).Kind() == reflect.Pointer || pf.Index(i).Kind() == reflect.Interface {
-			if !matchNode(pf.Index(i).Interface().(ast.Node), rf.Index(i).Interface().(ast.Node), vars) {
+	return matchRange(pf, rf, 0, 0, pf.Len(), vars)
+}
+
+func matchRange(pf, rf reflect.Value, from, to, count int, vars Vars) bool {
+	for i := 0; i < count; i++ {
+		pattern, real := pf.Index(from+i), rf.Index(to+i)
+		if pattern.Kind() == reflect.Pointer || pattern.Kind() == reflect.Interface {
+			if !matchNode(pattern.Interface().(ast.Node), real.Interface().(ast.Node), vars) {
 				return false
 			}
-		} else if pf.Index(i).Interface() != rf.Index(i).Interface() {
+		} else if pattern.Interface() != real.Interface() {
 			return false
 		}
 	}
 
 	return true
+}
+
+func matchRest(name string, at int, pf, rf reflect.Value, vars Vars) bool {
+	after := pf.Len() - at - 1
+	end := rf.Len() - after
+	if end < at {
+		return false
+	}
+	if !matchRange(pf, rf, 0, 0, at, vars) || !matchRange(pf, rf, at+1, end, after, vars) {
+		return false
+	}
+	var args []ast.Expr
+	var stmts []ast.Stmt
+	for i := at; i < end; i++ {
+		switch element := rf.Index(i).Interface().(type) {
+		case ast.Expr:
+			args = append(args, element)
+		case ast.Stmt:
+			stmts = append(stmts, element)
+		}
+	}
+	if strings.HasPrefix(name, "__body") {
+		return bind(name, BodySlice{Stmts: stmts}, vars)
+	}
+	return bind(name, ArgSlice{Args: args}, vars)
 }

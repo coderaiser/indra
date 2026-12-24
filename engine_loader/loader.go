@@ -35,6 +35,7 @@ type ReplacerPlugin struct {
 	report  func() string
 	match   func() types.Matcher
 	replace func() types.Replacer
+	rewrite func() types.Rewriter
 	exclude []string
 	foreign bool
 }
@@ -52,6 +53,18 @@ type TraverserPlugin struct {
 	traverse func() types.Traverser
 	fix      types.FixFn
 	exclude  []string
+	visitors func(*types.Stores) (types.Traverser, types.Traverser)
+}
+
+func (p TraverserPlugin) Visitors(stores *types.Stores) (types.Traverser, types.Traverser) {
+	return p.visitors(stores)
+}
+
+func (p ReplacerPlugin) Rewrite() types.Rewriter {
+	if p.rewrite == nil {
+		return types.Rewriter{}
+	}
+	return p.rewrite()
 }
 
 func (p ReplacerPlugin) Exclude() []string  { return p.exclude }
@@ -146,30 +159,38 @@ func resolve(plugin any, rule, owner string, opts types.Options) PluginKind {
 	if own, ok := method[func() []string](v, "Exclude"); ok {
 		exclude = append(exclude, own()...)
 	}
-	if r, ok := method[func() types.Replacer](v, "Replace"); ok {
+	replace, replaces := method[func() types.Replacer](v, "Replace")
+	rewrite, rewrites := method[func() types.Rewriter](v, "Rewrite")
+	if replaces || rewrites {
 		match := matchFactory(v, opts)
 		if f, ok := method[func() types.Filter](v, "Filter"); ok && len(f()) > 0 {
 			match = filterToMatch(f(), opts)
+		}
+		if !replaces {
+			replace = func() types.Replacer { return types.Replacer{} }
 		}
 		return ReplacerPlugin{
 			rule:    rule,
 			report:  mustMethod[func() string](v, "Report"),
 			match:   match,
-			replace: r,
+			replace: replace,
+			rewrite: rewrite,
 			exclude: exclude,
 			foreign: v.MethodByName("Processor").IsValid(),
 		}
 	}
-	if tr, ok := method[func() types.Traverser](v, "Traverse"); ok {
-		return TraverserPlugin{
-			rule:     rule,
-			report:   mustMethod[types.ReportFn](v, "Report"),
-			traverse: tr,
-			fix:      mustMethod[types.FixFn](v, "Fix"),
-			exclude:  exclude,
-		}
+	if include, ok := method[func() []string](v, "Include"); ok {
+		return traverserPlugin(v, rule, exclude, includer(v, include))
 	}
-	panic("engine-loader: " + owner + ": unknown plugin kind (need Replace or Traverse)")
+	if declare, ok := method[func() types.Declarations](v, "Declare"); ok {
+		return declarator(v, rule, exclude, declare)
+	}
+	_, traverses := method[func() types.Traverser](v, "Traverse")
+	_, stores := method[func(*types.Stores) (types.Traverser, types.Traverser)](v, "TraverseStores")
+	if traverses || stores {
+		return traverserPlugin(v, rule, exclude, visitors(v))
+	}
+	panic("engine-loader: " + owner + ": unknown plugin kind (need Replace, Rewrite, Include, Declare or Traverse)")
 }
 
 // matchFactory returns a Matcher factory for the plugin's Match method.

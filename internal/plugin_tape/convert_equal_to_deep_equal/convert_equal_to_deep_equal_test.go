@@ -95,3 +95,12 @@ func TestConvertEqualToDeepEqual(t *testing.T) {
 		t.End()
 	})
 }
+
+var NestedTest = CreateTest("tape/convert-equal-to-deep-equal", convert_equal_to_deep_equal.Plugin{})
+
+func TestConvertEqualToDeepEqualNestedCall(t *testing.T) {
+	NestedTest(t, "convert-equal-to-deep-equal: no report: nested-call", func(t *T) {
+		t.NoReport("nested-call")
+		t.End()
+	})
+}

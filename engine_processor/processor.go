@@ -2,6 +2,9 @@
 package engine_processor
 
 import (
+	"go/ast"
+	"go/token"
+
 	engineparser "coderaiser/indra/engine_parser"
 	engineprinter "coderaiser/indra/engine_printer"
 	runner "coderaiser/indra/engine_runner"
@@ -17,6 +20,7 @@ type Params struct {
 	Siblings func() map[string]bool
 	Track    func(rule string) func()
 	FixCount int
+	Package  func(*token.FileSet) []*ast.File
 }
 
 // Result is the engine_processor result shape, aliased from types so all
@@ -41,6 +45,7 @@ func Process(p Params) (Result, error) {
 		Siblings: p.Siblings,
 		Track:    p.Track,
 		FixCount: p.FixCount,
+		Package:  p.Package,
 	})
 	if p.Fix {
 		out, err := print(file, fset)

@@ -22,7 +22,7 @@ func Validate(items []PluginItem) error {
 				continue
 			}
 			replace := plugin.Replace()
-			patterns = replacerPatterns(plugin.Match(), replace)
+			patterns = replacerPatterns(plugin.Match(), replace, plugin.Rewrite())
 			for _, template := range replace {
 				if template != "" && !validTemplate(template) {
 					return fmt.Errorf("%s: cannot parse replacement %q", item.Rule, template)

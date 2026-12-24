@@ -46,7 +46,7 @@ func TestReplaceBrokenTree(t *testing.T) {
 	plugin := replacer{report: "found", match: types.Matcher{}, replace: types.Replacer{"a()": "b()"}}
 	kinds := loader.Load([]loader.PluginFuncs{{Name: "a", Plugin: plugin}}, loader.Config{})
 	p.Plugins = []PluginItem{{Rule: "a", Plugin: kinds[0]}}
-	places := replaceStatements(p)
+	places := replaceNodes(p)
 
 	Test(t, "runner: a broken tree is only reported", func(t *T) {
 		result := len(places)

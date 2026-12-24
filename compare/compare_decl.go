@@ -4,7 +4,6 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
-	"strings"
 )
 
 // CompareDecl matches a top-level ast.Decl against a declaration pattern string.
@@ -13,7 +12,7 @@ func CompareDecl(node ast.Node, pattern string) Vars {
 	if node == nil {
 		return nil
 	}
-	pat := parseDeclPattern(pattern)
+	pat := compiled(pattern).decl
 	if pat == nil {
 		return nil
 	}
@@ -27,7 +26,6 @@ func CompareDecl(node ast.Node, pattern string) Vars {
 // parseDeclPattern parses a top-level declaration pattern string into an ast.Node.
 // The __body sentinel is preprocessed identically to parsePattern.
 func parseDeclPattern(s string) ast.Node {
-	s = strings.ReplaceAll(s, "{ __body }", "{ __body() }")
 	file, err := parser.ParseFile(token.NewFileSet(), "pattern.go", "package p\n"+s, 0)
 	if err != nil {
 		return nil

@@ -2,6 +2,7 @@
 package processor_go
 
 import (
+	"go/ast"
 	"go/build/constraint"
 	"go/parser"
 	"go/token"
@@ -71,6 +72,7 @@ func ProcessFile(path string, opts Options, ov ...Overrides) ([]types.Place, err
 		Track:    opts.track,
 		FixCount: opts.fixCount,
 		Siblings: func() map[string]bool { return siblingIdents(path) },
+		Package:  func(fset *token.FileSet) []*ast.File { return siblingFiles(path, fset) },
 	})
 	if err != nil {
 		return nil, err

@@ -41,3 +41,23 @@ func collectIdents(file *ast.File, names map[string]bool) {
 		return true
 	})
 }
+
+func siblingFiles(path string, fset *token.FileSet) []*ast.File {
+	var files []*ast.File
+	dir := filepath.Dir(path)
+	current, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.PackageClauseOnly)
+	if err != nil {
+		return nil
+	}
+	matches, _ := filepath.Glob(filepath.Join(dir, "*.go"))
+	for _, match := range matches {
+		if filepath.Base(match) == filepath.Base(path) {
+			continue
+		}
+		file, err := parser.ParseFile(fset, match, nil, 0)
+		if err == nil && file.Name.Name == current.Name.Name {
+			files = append(files, file)
+		}
+	}
+	return files
+}

@@ -649,7 +649,7 @@ func TestRunTraverserFindParentReachesFile(t *testing.T) {
 }
 
 func TestSubstituteAndParseError(t *testing.T) {
-	_, ok := substituteAndParse("func (", Vars{})
+	_, ok := build(target{kind: statement}, "func (", Vars{})
 
 	Test(t, "runner: unparsable template is rejected", func(t *T) {
 		t.NotOk(ok)
@@ -743,30 +743,6 @@ func TestRunDeclRewritesMsgOverride(t *testing.T) {
 
 	Test(t, "runner: decl msg override", func(t *T) {
 		t.Equal(places[0].Message, "custom decl")
-		t.End()
-	})
-}
-
-func TestApplyDeclRewritesKeepsNonEmptyTmpl(t *testing.T) {
-	file, _ := parse(t, "package p\n\nfunc Match() Matcher { return Matcher{} }\n")
-	applyDeclRewrites(file, []declRewrite{{idx: 0, tmpl: "func Other() {}"}})
-
-	Test(t, "runner: non-empty decl template kept", func(t *T) {
-		result := len(file.Decls)
-		t.Equal(result, 1)
-
-		t.End()
-	})
-}
-
-func TestApplyDeclRewritesRemovesMultiple(t *testing.T) {
-	file, _ := parse(t, "package p\n\nfunc A() {}\n\nfunc B() {}\n")
-	applyDeclRewrites(file, []declRewrite{{idx: 0, tmpl: ""}, {idx: 1, tmpl: ""}})
-
-	Test(t, "runner: multiple empty templates removed", func(t *T) {
-		result := len(file.Decls)
-		t.NotOk(result)
-
 		t.End()
 	})
 }

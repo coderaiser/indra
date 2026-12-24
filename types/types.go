@@ -5,6 +5,8 @@ package types
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
+	gotypes "go/types"
 	"strings"
 
 	"golang.org/x/tools/go/ast/astutil"
@@ -76,6 +78,10 @@ type Matcher map[string]MatchFn
 // putout's match({options}) => { pattern: fn } — options are parsed once at
 // plugin-load time, not threaded through the guard at each matched node.
 type MatchWithOpts = func(Options) Matcher
+
+type Rewriter map[string]func(Vars, Path) string
+
+type Declarations map[string]string
 
 // Replacer maps pattern string → replacement template. Returned by Replace().
 type Replacer map[string]string
@@ -149,6 +155,8 @@ type Traverser map[string]FindFn
 // per-call early-exit flags set by Stop and Skip. Engine-constructed paths have
 // a nil state, so Stop and Skip are no-ops on them.
 type Path struct {
+	Fset     *token.FileSet
+	Info     func() *gotypes.Info
 	Node     ast.Node
 	Stack    []ast.Node // ancestors root-first, excluding Node; engine-internal
 	Cursor   *astutil.Cursor
@@ -222,6 +230,8 @@ func (p Path) Traverse(visitors map[string]func(Path)) {
 		state.skip = false
 		n := c.Node()
 		child := Path{
+			Fset:   p.Fset,
+			Info:   p.Info,
 			Node:   n,
 			Stack:  append(append([]ast.Node{}, p.Stack...), p.Node),
 			Cursor: c,

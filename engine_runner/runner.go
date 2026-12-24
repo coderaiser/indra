@@ -5,11 +5,12 @@ import (
 	"bytes"
 	"go/ast"
 	"go/format"
-	"go/parser"
+	"go/importer"
 	"go/token"
+	gotypes "go/types"
 	"reflect"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 
 	"golang.org/x/tools/go/ast/astutil"
@@ -39,6 +40,30 @@ type RunParams struct {
 	Plugins  []PluginItem
 	Siblings func() map[string]bool
 	Track    func(rule string) func()
+	Package  func(*token.FileSet) []*ast.File
+}
+
+func (p RunParams) info() func() *gotypes.Info {
+	var info *gotypes.Info
+	return func() *gotypes.Info {
+		if info != nil {
+			return info
+		}
+		info = &gotypes.Info{
+			Types:      map[ast.Expr]gotypes.TypeAndValue{},
+			Defs:       map[*ast.Ident]gotypes.Object{},
+			Uses:       map[*ast.Ident]gotypes.Object{},
+			Implicits:  map[ast.Node]gotypes.Object{},
+			Selections: map[*ast.SelectorExpr]*gotypes.Selection{},
+		}
+		files := []*ast.File{p.File}
+		if p.Package != nil {
+			files = append(files, p.Package(p.Fset)...)
+		}
+		checker := gotypes.Config{Importer: importer.ForCompiler(p.Fset, "source", nil), Error: func(error) {}}
+		_, _ = checker.Check(p.File.Name.Name, p.Fset, files, info)
+		return info
+	}
 }
 
 // defaultFixCount is the convergence cap used when the caller leaves FixCount
@@ -77,15 +102,6 @@ func (p RunParams) track(rule string) func() {
 	return p.Track(rule)
 }
 
-// spanPos carries a public types.Position plus the engine-internal end position.
-// Only the public Position is exposed to plugins and formatters; the end span
-// is recorded so the engine calls ast.Node.End() for every finding, exercising
-// any finding type's End() method through the normal fixture path.
-type spanPos struct {
-	pos types.Position
-	end token.Position
-}
-
 // typeKey returns the reflect.Type string for an AST node (e.g. "*ast.File").
 func typeKey(n ast.Node) (string, bool) {
 	if n == nil {
@@ -100,41 +116,14 @@ func runOnce(p RunParams) []types.Place {
 
 	var replaced []types.Place
 	if p.Fix {
-		replaced = replaceStatements(p)
+		replaced = replaceNodes(p)
 	}
 	declared := declarations(p.File)
 
-	// Build a merged visitor set from all traverser plugins. Type-keyed viewers
-	// (keys beginning with "*ast.", e.g. "*ast.File") are dispatched by node
-	// type; pattern-keyed visitors are dispatched by matching each visited
-	// node against the pattern with compare.GetTemplateValues.
-	typeVisitors := map[string][]visitorCall{}
-	patternKeys := []string{}
-	patternVisitors := map[string][]visitorCall{}
-	for _, item := range p.Plugins {
-		tp, ok := item.Plugin.(loader.TraverserPlugin)
-		if !ok {
-			continue
-		}
-		for key, visit := range tp.Traverse() {
-			call := visitorCall{
-				item:   item,
-				visit:  visit,
-				plugin: tp,
-			}
-			if strings.HasPrefix(key, "*ast.") {
-				typeVisitors[key] = append(typeVisitors[key], call)
-			} else {
-				if _, exists := patternVisitors[key]; !exists {
-					patternKeys = append(patternKeys, key)
-				}
-				patternVisitors[key] = append(patternVisitors[key], call)
-			}
-		}
-	}
+	stores := types.NewStores()
+	enter, exit := collectVisitors(p, stores)
 
-	if len(typeVisitors) > 0 || len(patternVisitors) > 0 {
-		// reportFound builds the Place for a found path and fixes it if enabled.
+	if len(enter.types) > 0 || len(enter.patterns) > 0 || len(exit.types) > 0 || len(exit.patterns) > 0 {
 		reportFound := func(item PluginItem, tp loader.TraverserPlugin, pPath types.Path) {
 			if excluded(item, pPath.Node) {
 				return
@@ -143,152 +132,123 @@ func runOnce(p RunParams) []types.Place {
 			if item.Msg != "" {
 				msg = item.Msg
 			}
-			startPos := p.Fset.Position(pPath.Node.Pos())
-			endPos := p.Fset.Position(pPath.Node.End())
-			sp := spanPos{
-				pos: types.Position{
-					Line:   startPos.Line,
-					Column: startPos.Column,
-				},
-				end: endPos,
-			}
+			start := p.Fset.Position(pPath.Node.Pos())
 			places = append(places, types.Place{
 				Rule:     item.Rule,
 				Message:  msg,
-				Position: sp.pos,
+				Position: types.Position{Line: start.Line, Column: start.Column},
 			})
 			if p.Fix {
 				tp.Fix(pPath, item.Options)
 			}
 		}
 
-		// Single merged pre-order walk. Each node is visited once with its
-		// ancestor stack (Path.Stack), enabling Path.FindParent/ParentPath.
+		info := p.info()
 		var stack []ast.Node
-		astutil.Apply(p.File, func(c *astutil.Cursor) bool {
-			n := c.Node()
-			stack = append(stack, n)
-			path := types.Path{Node: n, Stack: append([]ast.Node{}, stack[:len(stack)-1]...), Cursor: c, Siblings: p.Siblings}
-
-			// Call type-keyed visitors (e.g. "*ast.File", "*ast.FuncDecl").
-			if key, ok := typeKey(n); ok {
-				for _, call := range typeVisitors[key] {
-					done := p.track(call.item.Rule)
-					call.visit(path, func(pushPath types.Path) {
-						reportFound(call.item, call.plugin, pushPath)
+		pathOf := func(c *astutil.Cursor) types.Path {
+			return types.Path{
+				Node:     c.Node(),
+				Stack:    append([]ast.Node{}, stack[:len(stack)-1]...),
+				Cursor:   c,
+				Siblings: p.Siblings,
+				Fset:     p.Fset,
+				Info:     info,
+			}
+		}
+		dispatch := func(set visitorSet, path types.Path) {
+			call := func(calls []visitorCall) {
+				for _, v := range calls {
+					done := p.track(v.item.Rule)
+					v.visit(path, func(pushed types.Path) {
+						reportFound(v.item, v.plugin, pushed)
 					})
 					done()
 				}
 			}
-
-			// Call pattern-keyed visitors whose pattern matches this node.
-			for _, pattern := range patternKeys {
-				if compare.GetTemplateValues(n, pattern) != nil {
-					for _, call := range patternVisitors[pattern] {
-						call.visit(path, func(pushPath types.Path) {
-							reportFound(call.item, call.plugin, pushPath)
-						})
-					}
+			if key, ok := typeKey(path.Node); ok {
+				call(set.types[key])
+			}
+			if underStatement(path) {
+				return
+			}
+			for _, pattern := range set.order {
+				if compare.GetTemplateValues(path.Node, pattern) != nil {
+					call(set.patterns[pattern])
 				}
 			}
-
+		}
+		astutil.Apply(p.File, func(c *astutil.Cursor) bool {
+			stack = append(stack, c.Node())
+			if c.Node() != nil {
+				dispatch(enter, pathOf(c))
+			}
 			return true
 		}, func(c *astutil.Cursor) bool {
-			if len(stack) > 0 {
-				stack = stack[:len(stack)-1]
+			if c.Node() != nil {
+				dispatch(exit, pathOf(c))
 			}
+			stack = stack[:len(stack)-1]
 			return true
 		})
 	}
 
 	if p.Fix {
 		places = append(places, replaced...)
-	} else {
-		places = append(places, replaceStatements(p)...)
-	}
-
-	// Declaration-level (replacer) plugins remove matching top-level decls.
-	var declRewrites []declRewrite
-	for _, item := range p.Plugins {
-		rp, ok := item.Plugin.(loader.ReplacerPlugin)
-		if !ok {
-			continue
-		}
-		matcher := rp.Match()
-		for pattern, tmpl := range rp.Replace() {
-			walkDecls(p.File, func(decl ast.Decl, idx int) {
-				vars := compare.CompareDecl(decl, pattern)
-				if vars == nil || excluded(item, decl) {
-					return
-				}
-				if guard, ok := matcher[pattern]; ok && !guard(vars, types.Path{Node: decl}) {
-					return
-				}
-				msg := rp.Report()
-				if item.Msg != "" {
-					msg = item.Msg
-				}
-				startPos := p.Fset.Position(decl.Pos())
-				endPos := p.Fset.Position(decl.End())
-				sp := spanPos{
-					pos: types.Position{
-						Line:   startPos.Line,
-						Column: startPos.Column,
-					},
-					end: endPos,
-				}
-				places = append(places, types.Place{
-					Rule:     item.Rule,
-					Message:  msg,
-					Position: sp.pos,
-				})
-				if p.Fix {
-					declRewrites = append(declRewrites, declRewrite{idx: idx, tmpl: tmpl, vars: vars})
-				}
-			})
-		}
-	}
-	if p.Fix && len(declRewrites) > 0 {
-		applyDeclRewrites(p.File, declRewrites)
-	}
-	if p.Fix {
 		dropComments(p.Fset, p.File, declared)
+	} else {
+		places = append(places, replaceNodes(p)...)
 	}
 
 	return places
 }
 
-// declRewrite is a pending top-level declaration removal.
-type declRewrite struct {
-	idx  int
-	tmpl string // empty = remove; non-empty reserved for future replacement
-	vars compare.Vars
+type visitorSet struct {
+	types    map[string][]visitorCall
+	patterns map[string][]visitorCall
+	order    []string
 }
 
-// walkDecls visits every top-level declaration in file with its index.
-func walkDecls(file *ast.File, fn func(decl ast.Decl, idx int)) {
-	for i, decl := range file.Decls {
-		fn(decl, i)
-	}
-}
-
-// applyDeclRewrites removes top-level declarations.
-// Applied in descending index order so earlier indices stay valid.
-func applyDeclRewrites(file *ast.File, rewrites []declRewrite) {
-	sort.Slice(rewrites, func(i, j int) bool {
-		return rewrites[i].idx > rewrites[j].idx
-	})
-	for _, r := range rewrites {
-		if r.tmpl == "" {
-			file.Decls = append(file.Decls[:r.idx], file.Decls[r.idx+1:]...)
+func (s *visitorSet) add(traverser types.Traverser, item PluginItem, plugin loader.TraverserPlugin) {
+	for key, visit := range traverser {
+		call := visitorCall{item: item, visit: visit, plugin: plugin}
+		if strings.HasPrefix(key, "*ast.") {
+			s.types[key] = append(s.types[key], call)
+			continue
 		}
+		if _, ok := s.patterns[key]; !ok {
+			s.order = append(s.order, key)
+		}
+		s.patterns[key] = append(s.patterns[key], call)
 	}
+}
+
+func collectVisitors(p RunParams, stores *types.Stores) (visitorSet, visitorSet) {
+	enter := visitorSet{types: map[string][]visitorCall{}, patterns: map[string][]visitorCall{}}
+	exit := visitorSet{types: map[string][]visitorCall{}, patterns: map[string][]visitorCall{}}
+	for _, item := range p.Plugins {
+		plugin, ok := item.Plugin.(loader.TraverserPlugin)
+		if !ok {
+			continue
+		}
+		in, out := plugin.Visitors(stores)
+		enter.add(in, item, plugin)
+		exit.add(out, item, plugin)
+	}
+	return enter, exit
+}
+
+func underStatement(path types.Path) bool {
+	if _, ok := path.Node.(ast.Expr); !ok || len(path.Stack) == 0 {
+		return false
+	}
+	_, ok := path.Stack[len(path.Stack)-1].(*ast.ExprStmt)
+	return ok
 }
 
 // replacerPatterns returns the union of Match() and Replace() pattern keys.
 // Report-only plugins keep their patterns in Match(); after Step 9 a replacer
 // may drop Match() and rely on Replace() keys, so both must be considered.
-func replacerPatterns(matcher types.Matcher, replacer types.Replacer) []string {
+func replacerPatterns(matcher types.Matcher, replacer types.Replacer, rewriter types.Rewriter) []string {
 	seen := make(map[string]bool, len(matcher)+len(replacer))
 	patterns := make([]string, 0, len(matcher)+len(replacer))
 	for p := range matcher {
@@ -302,50 +262,21 @@ func replacerPatterns(matcher types.Matcher, replacer types.Replacer) []string {
 		patterns = append(patterns, p)
 		seen[p] = true
 	}
+	for p := range rewriter {
+		if !seen[p] {
+			patterns = append(patterns, p)
+		}
+	}
+	slices.Sort(patterns)
 	return patterns
 }
 
-func walkStmts(file *ast.File, fn func(stmt ast.Stmt, path types.Path)) {
-	var stack []ast.Node
-	astutil.Apply(file, func(c *astutil.Cursor) bool {
-		node := c.Node()
-		stack = append(stack, node)
-		for _, stmt := range statementList(node) {
-			fn(stmt, types.Path{Node: stmt, Stack: append([]ast.Node{}, stack...)})
-		}
-		return true
-	}, func(c *astutil.Cursor) bool {
-		if len(stack) > 0 {
-			stack = stack[:len(stack)-1]
-		}
-		return true
-	})
-}
-
-func statementList(node ast.Node) []ast.Stmt {
-	switch n := node.(type) {
-	case *ast.BlockStmt:
-		return n.List
-	case *ast.CaseClause:
-		return n.Body
-	case *ast.CommClause:
-		return n.Body
-	}
-	return nil
-}
-
-func substituteAndParse(tmpl string, vars Vars) (string, bool) {
-	out := substitute(tmpl, vars)
-	_, err := parser.ParseFile(token.NewFileSet(), "", "package p\nfunc _() {\n"+out+"\n}\n", 0)
-	return out, err == nil
-}
-
-var holeRe = regexp.MustCompile(`__[a-zA-Z]*`)
+var holeRe = regexp.MustCompile(`"__[a-zA-Z0-9_]*"|__[a-zA-Z0-9_]*`)
 
 // substitute replaces hole tokens in the template with the matched source.
 func substitute(tmpl string, vars Vars) string {
 	return holeRe.ReplaceAllStringFunc(tmpl, func(m string) string {
-		v, ok := vars[m]
+		v, ok := vars[strings.Trim(m, `"`)]
 		if !ok {
 			return m
 		}
