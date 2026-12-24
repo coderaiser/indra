@@ -1,3 +1,15 @@
+2026.12.24, v1.1.3
+
+fix:
+- c30ed0b indra: tape: keep meaning of NotOk conditions
+- a6d6bba indra: tape only in tests, switch clauses, build constraint, keep layout and comments on fix
+
+feature:
+- f3a4453 indra: test operators, readme of every rule
+- ab16740 rules: conditions, variables, return, loops, code, math, errors, declare, type-checker, operators
+- a89aa10 indra: expression and declaration patterns, rewrite functions, includer, declarator, stores, exit, scope, template variables
+- 11c556d indra: config search and validation, exit codes, putout flags, parser places, rulesdir, cache
+
 2026.12.24, v1.1.2
 
 fix:
