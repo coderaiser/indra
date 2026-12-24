@@ -11,7 +11,7 @@ fix:
 feature:
 - 78694a7 operator: add createTypeChecker, use it in rules
 - 7d6c435 conditions: register all 9 rules
-- 99426d8 plugin-consitions: add
+- 99426d8 plugin-conditions: add
 - bbef780 conditions/simplify: port from putout
 - b9dc96c conditions/apply-early-return: port from putout
 - b654604 conditions/merge-if-with-else: port from putout
@@ -52,7 +52,7 @@ feature:
 - 2e0b0c6 @indra/plugin-conditions: remove-useless: false
 - 63e3cea indra: plugin-conditions: remove-useless: simplify
 - f7abe17 indra: plugin-conditions: remove-useless-condition -> remove-useless
-- e33dfa1 formatter: get rid of abbriviations
+- e33dfa1 formatter: get rid of abbreviations
 - d6210fd test: improve output
 
 2026.08.09, v1.0.5
