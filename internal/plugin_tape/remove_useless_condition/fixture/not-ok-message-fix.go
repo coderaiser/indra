@@ -5,5 +5,5 @@ package fixture
 import "github.com/coderaiser/go-tape"
 
 func f() {
-	t.NotOk(err, "err should be set")
+	t.Ok(err, "err should be set")
 }

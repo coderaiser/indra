@@ -20,8 +20,8 @@ func f(t *Test.T) {
 ```go
 func f(t *Test.T) {
     t.Ok(x)
-    t.NotOk(x)
     t.Ok(x)
-    t.NotOk(x)
+    t.Ok(x)
+    t.Ok(x)
 }
 ```
