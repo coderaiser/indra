@@ -1,6 +1,9 @@
 package remove_useless_t_end
 
 import (
+	"go/ast"
+	"slices"
+
 	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
@@ -20,18 +23,38 @@ func Fix(_ Path, _ map[string]any) {
 func Traverse() Traverser {
 	return Traverser{
 		`Test(__a, __b, func(__c *T) { __body })`: func(path Path, push func(Path)) {
+			callback := getCallback(path)
+			name := callback.Type.Params.List[0].Names[0].Name
 			seen := false
+
 			path.Traverse(map[string]func(Path){
 				`__x.End()`: func(p Path) {
+					if !isOwnEnd(p, callback.Body, name) {
+						return
+					}
+
 					if seen {
 						Remove(p)
 						push(path)
 					}
+
 					seen = true
 				},
 			})
 		},
 	}
+}
+
+func getCallback(path Path) *ast.FuncLit {
+	call := path.Node.(*ast.ExprStmt).X.(*ast.CallExpr)
+
+	return call.Args[2].(*ast.FuncLit)
+}
+
+func isOwnEnd(path Path, body *ast.BlockStmt, name string) bool {
+	statement := path.Node.(ast.Stmt)
+
+	return slices.Contains(body.List, statement) && Compare(path.Node, name+".End()")
 }
 
 // Plugin wraps the rule for the registry: an AST-walking plugin.

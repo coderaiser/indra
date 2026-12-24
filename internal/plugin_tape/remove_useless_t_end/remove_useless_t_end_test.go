@@ -39,4 +39,24 @@ func TestRemoveUselessTEnd(t *testing.T) {
 		t.NoTransform("no-end")
 		t.End()
 	})
+
+	Test(t, "remove-useless-t-end: no report: other-receiver", func(t *T) {
+		t.NoReport("other-receiver")
+		t.End()
+	})
+
+	Test(t, "remove-useless-t-end: no transform: other-receiver", func(t *T) {
+		t.NoTransform("other-receiver")
+		t.End()
+	})
+
+	Test(t, "remove-useless-t-end: no report: early-return", func(t *T) {
+		t.NoReport("early-return")
+		t.End()
+	})
+
+	Test(t, "remove-useless-t-end: no transform: early-return", func(t *T) {
+		t.NoTransform("early-return")
+		t.End()
+	})
 }

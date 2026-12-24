@@ -4,6 +4,7 @@ package apply_dedent
 
 import (
 	"go/ast"
+	"strings"
 
 	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
@@ -34,9 +35,15 @@ var isDedent = CreateTypeChecker(
 )
 
 func findDedent(p Path, push func(Path)) {
-	if isDedent(p) {
+	if isDedent(p) && isRaw(p) {
 		push(p)
 	}
+}
+
+func isRaw(p Path) bool {
+	literal := p.Node.(*ast.CallExpr).Args[0].(*ast.BasicLit)
+
+	return strings.HasPrefix(literal.Value, "`")
 }
 
 // Plugin wraps the rule for the registry: an AST-walking plugin.

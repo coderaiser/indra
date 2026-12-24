@@ -29,4 +29,9 @@ func TestApplyDedent(t *testing.T) {
 		t.NoReport("no-match")
 		t.End()
 	})
+
+	Test(t, "tape/apply-dedent: no report: interpreted", func(t *T) {
+		t.NoReport("interpreted")
+		t.End()
+	})
 }
