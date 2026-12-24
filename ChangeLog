@@ -1,3 +1,60 @@
+2026.12.24, v1.1.0
+
+fix:
+- fedc101 convert-equal-to-not-ok: remove invalid !val on any type
+- fc0cf5c conditions/merge-if: skip candidates with init statements
+- 0a723b7 apply-fixture-name-to-message: remove unreachable else branch
+- c6c7912 remove unused variables: drop redundant collectDeclaredNames direct test
+- b9dc440 replace test message: use colon separator before fixture name
+- 3e07db0 tape: restore remove-useless-condition with statement level patterns
+
+feature:
+- 78694a7 operator: add createTypeChecker, use it in rules
+- 7d6c435 conditions: register all 9 rules
+- 99426d8 plugin-consitions: add
+- bbef780 conditions/simplify: port from putout
+- b9dc96c conditions/apply-early-return: port from putout
+- b654604 conditions/merge-if-with-else: port from putout
+- 40b8ba4 conditions/merge-if-statements: port from putout
+- e4b212f conditions/remove-useless-else: port from putout
+- 006d009 conditions/reverse-condition: port from putout
+- d2e9442 conditions/remove-boolean: port from putout
+- e6361ba config: per-rule options in .indra.toml
+- a8f6066 tape/remove-useless-condition: add 3-arg message forms
+- 70ea94c remove-skip/only Filter -> Match
+- 95db69a indra/apply-exports-order: port from putout
+- fc3b9d2 tape/extract-result-from-assertion: struct literal extraction, expected guard
+- ac45a9c tape/convert-equal-to-deep-equal: add NotEqual match guard
+- e76d9ae tape/convert-deep-equal-to-equal: port from putout
+- 8e2024b tape/apply-assertions-order: port from putout
+- 98e536d tape/remove-default-messages: port from putout
+- 78563ce tape/remove-useless-t-end: port from putout
+- b5010df tape/switch-expected-with-result: port from putout
+- 25a859e tape/remove-only: port from putout with Filter+options
+- 69986a9 Filter+Options — remove-skip with configurable allowed receivers
+- 9f09e34 babel: IsBoolLit; types: re-export Is*; operator: cleanup + SetLiteralValue
+- 269b619 babel: add
+- e101989 plugin-tape: align with @putout/plugin-tape
+- cabea58 indra: plugin-tape: align with 🐊
+- f959dd6 plugin-tape: align with @putout/plugin-tape
+- a54c152 plugin-tape: improve
+- 9ba4ae4 simplify
+- 53032f0 operator: improve
+- 978a0f0 operator: improve
+- 5d9456b operator: add
+- b19e9b1 indra: replace_test_message
+- 51f0747 docs: add remaining plugin READMEs and spec main README table
+- c3f5f6d docs: add per plugin readme files and main readme links
+- 0abc454 conditions: move convert switch to if rule from plugin indra
+- 3d5dac5 conditions: remove useless separator comments
+- 6a02593 tape: apply-dedent removes unnecessary dedent wrappers
+- 0ebad79 test: NoTransform with UPDATE removes stale fix fixture
+- 2e0b0c6 @indra/plugin-conditions: remove-useless: false
+- 63e3cea indra: plugin-conditions: remove-useless: simplify
+- f7abe17 indra: plugin-conditions: remove-useless-condition -> remove-useless
+- e33dfa1 formatter: get rid of abbriviations
+- d6210fd test: improve output
+
 2026.08.09, v1.0.5
 
 feature:
