@@ -4,3 +4,5 @@ github.com/coderaiser/go-tape v1.4.0 h1:p+5jp8OrOnby9RgDe7uBOJlBuuTNZ61crQNaxXFz
 github.com/coderaiser/go-tape v1.4.0/go.mod h1:9bbfHZyOlYmkAQ/rWopLUKgj8/82cX+oVMfflCbrYT8=
 github.com/golang/tools v0.48.0 h1:y8IbSRDt5BUeSpKszXEs7bUMfGw+UT+NLk5+EVhW87c=
 github.com/golang/tools v0.48.0/go.mod h1:08xX0orndb/F7jJxGDicx061tyd5pcMto75YMAXr6lk=
+golang.org/x/tools v0.54.0 h1:tT+OZzQ57B3lzu8qJEP7Wuw9EENlPGHJp/r5wQk2JYY=
+golang.org/x/tools v0.54.0/go.mod h1:yM00D0osYal/XCryfZXls84vNTsvWhi1iUF433evBo8=
