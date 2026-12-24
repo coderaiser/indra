@@ -2,7 +2,7 @@
   "name": "indra",
   "private": true,
   "type": "module",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Go linter for tape-based test files",
   "main": "index.js",
   "scripts": {
