@@ -22,27 +22,30 @@ func Fix(_ Path, _ map[string]any) {
 // place during the sub-walk, while their astutil cursor is still current.
 func Traverse() Traverser {
 	return Traverser{
-		`Test(__a, __b, func(__c *T) { __body })`: func(path Path, push func(Path)) {
-			callback := getCallback(path)
-			name := callback.Type.Params.List[0].Names[0].Name
-			seen := false
-
-			path.Traverse(map[string]func(Path){
-				`__x.End()`: func(p Path) {
-					if !isOwnEnd(p, callback.Body, name) {
-						return
-					}
-
-					if seen {
-						Remove(p)
-						push(path)
-					}
-
-					seen = true
-				},
-			})
-		},
+		`Test(__a, __b, func(__c *T) { __body })`:      removeEnds,
+		`Test(__a, __b, func(__c *Test.T) { __body })`: removeEnds,
 	}
+}
+
+func removeEnds(path Path, push func(Path)) {
+	callback := getCallback(path)
+	name := callback.Type.Params.List[0].Names[0].Name
+	seen := false
+
+	path.Traverse(map[string]func(Path){
+		`__x.End()`: func(p Path) {
+			if !isOwnEnd(p, callback.Body, name) {
+				return
+			}
+
+			if seen {
+				Remove(p)
+				push(path)
+			}
+
+			seen = true
+		},
+	})
 }
 
 func getCallback(path Path) *ast.FuncLit {

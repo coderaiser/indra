@@ -3,6 +3,7 @@ package convert_equal_to_deep_equal
 import (
 	"go/ast"
 
+	"coderaiser/indra/internal/plugin_tape/bound"
 	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
@@ -11,45 +12,49 @@ import (
 
 func Report() string { return "Equal: use DeepEqual for slices" }
 
-// Match guards so Equal is only upgraded to DeepEqual when the compared value
-// is an actual slice/struct literal (composite literal) or a variable bound to
-// one — matching putout's isArray/isObject checks. __c is a free hole here
-// (not the __array sentinel) so identifiers resolve through the binding.
 func Match() Matcher {
 	return Matcher{
-		"__a.Equal(__b, __c)":    sliceOrStruct,
-		"__a.Equal(__c, __b)":    sliceOrStruct,
-		"__a.NotEqual(__b, __c)": sliceOrStruct,
+		"__a.Equal(__b, __c)":    needsDeep,
+		"Equal(__b, __c)":        needsDeep,
+		"__a.NotEqual(__b, __c)": needsDeep,
 	}
 }
 
 func Replace() Replacer {
 	return Replacer{
 		"__a.Equal(__b, __c)":    "__a.DeepEqual(__b, __c)",
-		"__a.Equal(__c, __b)":    "__a.DeepEqual(__c, __b)",
+		"Equal(__b, __c)":        "DeepEqual(__b, __c)",
 		"__a.NotEqual(__b, __c)": "__a.NotDeepEqual(__b, __c)",
 	}
 }
 
-// sliceOrStruct reports whether __c is a composite literal or an identifier
-// whose binding is a composite literal.
-func sliceOrStruct(vars Vars, path Path) bool {
-	node := vars["__c"]
-	if IsCompositeLit(node) {
+func needsDeep(vars Vars, path Path) bool {
+	left := bound.Value(path, vars["__b"])
+	right := bound.Value(path, vars["__c"])
+	if IsCompositeLit(vars["__b"]) || IsCompositeLit(right) {
 		return true
 	}
-	if !IsIdent(node) {
+	if !IsIdent(vars["__c"]) {
 		return false
 	}
-	binding := GetBinding(path, Extract(node))
-	if binding == nil {
+	if isTime(left) || isTime(right) {
+		return true
+	}
+	return Extract(vars["__c"]) == "expected" && isBytes(right)
+}
+
+func isTime(node ast.Node) bool {
+	call, ok := node.(*ast.CallExpr)
+	return ok && (Compare(call.Fun, "time.Date") || Compare(call.Fun, "time.Now"))
+}
+
+func isBytes(node ast.Node) bool {
+	call, ok := node.(*ast.CallExpr)
+	if !ok {
 		return false
 	}
-	assign, ok := binding.Node.(*ast.AssignStmt)
-	if !ok || len(assign.Rhs) == 0 {
-		return false
-	}
-	return IsCompositeLit(assign.Rhs[0])
+	array, ok := call.Fun.(*ast.ArrayType)
+	return ok && Compare(array.Elt, "byte")
 }
 
 // Plugin wraps the rule for the registry: a replacer with a Match guard. The

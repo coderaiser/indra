@@ -103,4 +103,14 @@ func TestConvertEqualToDeepEqualNestedCall(t *testing.T) {
 		t.NoReport("nested-call")
 		t.End()
 	})
+
+	Test(t, "convert-equal-to-deep-equal: transform: time-bytes", func(t *T) {
+		t.Transform("time-bytes")
+		t.End()
+	})
+
+	Test(t, "convert-equal-to-deep-equal: no report: other-values", func(t *T) {
+		t.NoReport("other-values")
+		t.End()
+	})
 }

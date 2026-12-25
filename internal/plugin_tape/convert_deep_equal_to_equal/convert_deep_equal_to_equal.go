@@ -1,6 +1,10 @@
 package convert_deep_equal_to_equal
 
 import (
+	"go/ast"
+	"go/types"
+
+	"coderaiser/indra/internal/plugin_tape/bound"
 	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
@@ -21,10 +25,33 @@ func Replace() Replacer {
 	}
 }
 
-// isPrimitiveLit guards to primitive operands, for which Equal and DeepEqual
-// are interchangeable.
-func isPrimitiveLit(vars Vars, _ Path) bool {
-	return IsPrimitive(vars["__c"])
+func isPrimitiveLit(vars Vars, path Path) bool {
+	return isPrimitiveValue(bound.Value(path, vars["__c"]))
+}
+
+func isPrimitiveValue(node ast.Node) bool {
+	if IsPrimitive(node) {
+		return true
+	}
+	call, ok := node.(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	switch fun := call.Fun.(type) {
+	case *ast.Ident:
+		if fun.Name == "montag" {
+			return true
+		}
+		kind, ok := types.Universe.Lookup(fun.Name).(*types.TypeName)
+		if !ok {
+			return false
+		}
+		_, basic := kind.Type().(*types.Basic)
+		return basic && len(call.Args) == 1 && isPrimitiveValue(call.Args[0])
+	case *ast.SelectorExpr:
+		return Compare(fun, "fmt.Sprintf") || Compare(fun, "strings.Join")
+	}
+	return false
 }
 
 // Plugin wraps the rule for the registry: a replacer with a Match guard.

@@ -13,6 +13,7 @@ func Replace() Replacer {
 		`__a.Match(__b, __c, "should match")`:                 "__a.Match(__b, __c)",
 		`__a.NotMatch(__b, __c, "should not match")`:          "__a.NotMatch(__b, __c)",
 		`__a.Equal(__b, __c, "should equal")`:                 "__a.Equal(__b, __c)",
+		`__a.DeepEqual(__b, __c, "should equal")`:             "__a.DeepEqual(__b, __c)",
 		`__a.NotEqual(__b, __c, "should not equal")`:          "__a.NotEqual(__b, __c)",
 		`__a.DeepEqual(__b, __c, "should deep equal")`:        "__a.DeepEqual(__b, __c)",
 		`__a.NotDeepEqual(__b, __c, "should not deep equal")`: "__a.NotDeepEqual(__b, __c)",

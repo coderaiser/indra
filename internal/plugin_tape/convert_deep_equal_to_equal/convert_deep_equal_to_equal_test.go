@@ -54,4 +54,14 @@ func TestConvertDeepEqualToEqual(t *testing.T) {
 		t.NoTransform("slice-arg")
 		t.End()
 	})
+
+	Test(t, "convert-deep-equal-to-equal: transform: calls", func(t *T) {
+		t.Transform("calls")
+		t.End()
+	})
+
+	Test(t, "convert-deep-equal-to-equal: no report: other-calls", func(t *T) {
+		t.NoReport("other-calls")
+		t.End()
+	})
 }

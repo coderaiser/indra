@@ -40,21 +40,6 @@ func TestConvertEqualToNotOk(t *testing.T) {
 		t.End()
 	})
 
-	Test(t, "convert-equal-to-not-ok: transform: empty-string", func(t *T) {
-		t.Transform("empty-string")
-		t.End()
-	})
-
-	Test(t, "convert-equal-to-not-ok: report: zero-int", func(t *T) {
-		t.Report("zero-int", "convert Equal(x, nil/false) to NotOk(x)")
-		t.End()
-	})
-
-	Test(t, "convert-equal-to-not-ok: transform: zero-int", func(t *T) {
-		t.Transform("zero-int")
-		t.End()
-	})
-
 	Test(t, "convert-equal-to-not-ok: no report: zero-float", func(t *T) {
 		t.NoReport("zero-float")
 		t.End()
@@ -72,16 +57,6 @@ func TestConvertEqualToNotOk(t *testing.T) {
 
 	Test(t, "convert-equal-to-not-ok: transform: named-false", func(t *T) {
 		t.Transform("named-false")
-		t.End()
-	})
-
-	Test(t, "convert-equal-to-not-ok: report: named-zero", func(t *T) {
-		t.Report("named-zero", "convert Equal(x, nil/false) to NotOk(x)")
-		t.End()
-	})
-
-	Test(t, "convert-equal-to-not-ok: transform: named-zero", func(t *T) {
-		t.Transform("named-zero")
 		t.End()
 	})
 
@@ -112,6 +87,21 @@ func TestConvertEqualToNotOk(t *testing.T) {
 
 	Test(t, "convert-equal-to-not-ok: no transform: imaginary-literal", func(t *T) {
 		t.NoTransform("imaginary-literal")
+		t.End()
+	})
+
+	Test(t, "convert-equal-to-not-ok: no report: zero-int", func(t *T) {
+		t.NoReport("zero-int")
+		t.End()
+	})
+
+	Test(t, "convert-equal-to-not-ok: no report: named-zero", func(t *T) {
+		t.NoReport("named-zero")
+		t.End()
+	})
+
+	Test(t, "convert-equal-to-not-ok: no report: empty-string", func(t *T) {
+		t.NoReport("empty-string")
 		t.End()
 	})
 }

@@ -60,3 +60,13 @@ func TestFindFileUp(t *testing.T) {
 		t.End()
 	})
 }
+
+func TestClearPositions(t *testing.T) {
+	Test(t, "scope: clear positions", func(t *T) {
+		ident := &ast.Ident{Name: "a", NamePos: 3}
+		operator.ClearPositions(ident)
+		result := int(ident.Pos())
+		t.NotOk(result)
+		t.End()
+	})
+}

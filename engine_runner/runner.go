@@ -277,6 +277,11 @@ var holeRe = regexp.MustCompile(`"__[a-zA-Z0-9_]*"|__[a-zA-Z0-9_]*`)
 
 // substitute replaces hole tokens in the template with the matched source.
 func substitute(tmpl string, vars Vars) string {
+	for name, v := range vars {
+		if body, ok := v.(compare.BodySlice); ok && len(body.Stmts) == 0 {
+			tmpl = strings.ReplaceAll(tmpl, name+"\n", "")
+		}
+	}
 	return holeRe.ReplaceAllStringFunc(tmpl, func(m string) string {
 		v, ok := vars[strings.Trim(m, `"`)]
 		if !ok {

@@ -3,6 +3,7 @@ package remove_only
 import (
 	"go/ast"
 	"slices"
+	"strings"
 
 	"coderaiser/indra/types"
 )
@@ -14,14 +15,14 @@ func Report() string { return `Remove "Test.Only"` }
 // allowed receivers come from rule options (allowed = [...] in .indra.toml).
 func Match(opts types.Options) types.Matcher {
 	return types.Matcher{
-		`__a.Only(__b, __c, func(__d *__a.T) { __body })`:      allowedReceiver(opts),
-		`__a.Only(__b, __c, func(__d *__a.T) { __body }, __e)`: allowedReceiver(opts),
+		`__a.Only(__b, __c, func(__d *__t.T) { __body })`:      allowedReceiver(opts),
+		`__a.Only(__b, __c, func(__d *__t.T) { __body }, __e)`: allowedReceiver(opts),
 	}
 }
 func Replace() types.Replacer {
 	return types.Replacer{
-		`__a.Only(__b, __c, func(__d *__a.T) { __body })`:      "__a(__b, __c, func(__d *__a.T) {\n__body\n})",
-		`__a.Only(__b, __c, func(__d *__a.T) { __body }, __e)`: "__a(__b, __c, func(__d *__a.T) {\n__body\n}, __e)",
+		`__a.Only(__b, __c, func(__d *__t.T) { __body })`:      "__a(__b, __c, func(__d *__t.T) {\n__body\n})",
+		`__a.Only(__b, __c, func(__d *__t.T) { __body }, __e)`: "__a(__b, __c, func(__d *__t.T) {\n__body\n}, __e)",
 	}
 }
 
@@ -31,7 +32,9 @@ func allowedReceiver(opts types.Options) types.MatchFn {
 	return func(vars types.Vars, _ types.Path) bool {
 		ident, ok := vars["__a"].(*ast.Ident)
 		allowed := append([]string{"Test"}, opts.StringSlice("allowed")...)
-		return ok && slices.Contains(allowed, ident.Name)
+		return ok && (strings.HasPrefix(ident.Name, "test") || slices.ContainsFunc(allowed, func(name string) bool {
+			return strings.HasPrefix(ident.Name, name)
+		}))
 	}
 }
 

@@ -129,6 +129,10 @@ func rootFile(path types.Path) *ast.File {
 	return findFile(path)
 }
 
+func ClearPositions(node ast.Node) {
+	clearPositions(node)
+}
+
 func clearPositions(node ast.Node) {
 	copyPos(node, token.NoPos)
 }

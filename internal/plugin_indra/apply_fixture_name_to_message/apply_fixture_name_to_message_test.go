@@ -104,4 +104,9 @@ func TestApplyFixtureNameToMessage(t *testing.T) {
 		t.Transform("non-func-callback")
 		t.End()
 	})
+
+	Test(t, "apply-fixture-name-to-message: no report: empty-message", func(t *T) {
+		t.NoReport("empty-message")
+		t.End()
+	})
 }

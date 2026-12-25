@@ -1,56 +1,65 @@
 package apply_assertions_order
 
 import (
+	"bytes"
+	"fmt"
 	"go/ast"
+	"go/format"
+	"go/token"
+	"slices"
 
+	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
 )
 
-func Report(_ Path) string { return "Apply assertions order" }
-
-// Fix swaps the interleaved statement with the assertion before it inside
-// the parent block: [assertion, gap, End] becomes [gap, assertion, End].
-// The Traverse guard already validated the window shape.
-func Fix(path Path, _ map[string]any) {
-	parent, _ := path.ParentPath()
-	block := parent.Node.(*ast.BlockStmt)
-	idx := -1
-	for i, stmt := range block.List {
-		if stmt == path.Node {
-			idx = i
-			break
-		}
-	}
-	block.List[idx-2], block.List[idx-1] = block.List[idx-1], block.List[idx-2]
+func Report(path Path) string {
+	prev, assertion, _ := find(path)
+	return fmt.Sprintf("Use '%s' before '%s'", print(prev), print(assertion))
 }
 
-// Traverse pushes every <recv>.End() preceded by [<recv> assertion,
-// non-assertion, End] — the interleaved statement belongs before the
-// assertions so they stay adjacent ahead of End.
+func Fix(path Path, _ map[string]any) {
+	prev, assertion, _ := find(path)
+	parent, _ := path.ParentPath()
+	block := parent.Node.(*ast.BlockStmt)
+	from := slices.Index(block.List, prev)
+	to := slices.Index(block.List, assertion)
+	ClearPositions(prev)
+	block.List = slices.Insert(slices.Delete(block.List, from, from+1), to, prev)
+}
+
 func Traverse() Traverser {
 	return Traverser{
 		`__a.End()`: func(path Path, push func(Path)) {
-			recv := assertionRecv(path.Node)
-			if recv == nil {
-				return
+			if _, _, ok := find(path); ok {
+				push(path)
 			}
-			prev, ok := path.PrevSibling()
-			if !ok || prev.Node == nil {
-				return
-			}
-			if isAssertion(prev.Node, recv) {
-				return
-			}
-			prevPrev, ok := prev.PrevSibling()
-			if !ok || prevPrev.Node == nil {
-				return
-			}
-			if !isAssertion(prevPrev.Node, recv) {
-				return
-			}
-			push(path)
 		},
 	}
+}
+
+func find(path Path) (ast.Stmt, ast.Stmt, bool) {
+	recv := assertionRecv(path.Node)
+	parent, _ := path.ParentPath()
+	block, ok := parent.Node.(*ast.BlockStmt)
+	if recv == nil || !ok {
+		return nil, nil, false
+	}
+	end := slices.IndexFunc(block.List, func(stmt ast.Stmt) bool { return stmt == path.Node })
+	if end < 2 || isAssertion(block.List[end-1], recv) {
+		return nil, nil, false
+	}
+	for i := end - 2; i >= 0; i-- {
+		if isAssertion(block.List[i], recv) {
+			return block.List[end-1], block.List[i], true
+		}
+	}
+	return nil, nil, false
+}
+
+func print(node ast.Node) string {
+	var buf bytes.Buffer
+	_ = format.Node(&buf, token.NewFileSet(), node)
+	return buf.String()
 }
 
 // assertionRecv returns the receiver identifier of a <recv>.<method>(...)

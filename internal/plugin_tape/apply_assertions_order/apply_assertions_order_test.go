@@ -11,7 +11,7 @@ var Test = CreateTest("apply-assertions-order", apply_assertions_order.Plugin{})
 
 func TestApplyAssertionsOrder(t *testing.T) {
 	Test(t, "apply-assertions-order: report: apply-assertions-order", func(t *T) {
-		t.Report("apply-assertions-order", "Apply assertions order")
+		t.Report("apply-assertions-order", `Use 'fmt.Println("gap")' before 't.Equal(1, 1)'`)
 		t.End()
 	})
 
@@ -104,6 +104,11 @@ func TestApplyAssertionsOrder(t *testing.T) {
 
 	Test(t, "apply-assertions-order: no transform: plain-call", func(t *T) {
 		t.NoTransform("plain-call")
+		t.End()
+	})
+
+	Test(t, "apply-assertions-order: no report: no-assertion", func(t *T) {
+		t.NoReport("no-assertion")
 		t.End()
 	})
 }

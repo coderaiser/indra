@@ -119,4 +119,9 @@ func TestReplaceTestMessage(t *testing.T) {
 		t.NoReport("no-literal")
 		t.End()
 	})
+
+	Test(t, "replace-test-message: no report: compare-places", func(t *T) {
+		t.NoReport("compare-places")
+		t.End()
+	})
 }

@@ -8,6 +8,7 @@ import (
 
 	. "github.com/coderaiser/go-tape"
 
+	"coderaiser/indra/compare"
 	loader "coderaiser/indra/engine_loader"
 	"coderaiser/indra/types"
 )
@@ -51,6 +52,14 @@ func TestReplaceBrokenTree(t *testing.T) {
 	Test(t, "runner: a broken tree is only reported", func(t *T) {
 		result := len(places)
 		t.Equal(result, 1)
+		t.End()
+	})
+}
+
+func TestSubstituteEmptyBody(t *testing.T) {
+	Test(t, "runner: an empty body leaves no blank line", func(t *T) {
+		result := substitute("{\n__body\n}", types.Vars{"__body": compare.BodySlice{}})
+		t.Equal(result, "{\n}")
 		t.End()
 	})
 }

@@ -41,28 +41,26 @@ func Traverse() Traverser {
 
 func ruleName(root ast.Node) string {
 	result := ""
-	ast.Inspect(root, func(node ast.Node) bool {
-		spec, ok := node.(*ast.ValueSpec)
-		if !ok {
-			return true
-		}
-		for i, name := range spec.Names {
-			if name.Name != "Test" || i >= len(spec.Values) {
-				continue
+	Path{Node: root}.Traverse(map[string]func(Path){
+		"*ast.ValueSpec": func(p Path) {
+			spec := p.Node.(*ast.ValueSpec)
+			for i, name := range spec.Names {
+				if name.Name != "Test" || i >= len(spec.Values) {
+					continue
+				}
+				call, ok := spec.Values[i].(*ast.CallExpr)
+				if !ok || len(call.Args) < 1 {
+					continue
+				}
+				fn, ok := call.Fun.(*ast.Ident)
+				if !ok || fn.Name != "CreateTest" {
+					continue
+				}
+				if lit, ok := call.Args[0].(*ast.BasicLit); ok {
+					result = testcall.Text(lit)
+				}
 			}
-			call, ok := spec.Values[i].(*ast.CallExpr)
-			if !ok || len(call.Args) < 1 {
-				continue
-			}
-			fn, ok := call.Fun.(*ast.Ident)
-			if !ok || fn.Name != "CreateTest" {
-				continue
-			}
-			if lit, ok := call.Args[0].(*ast.BasicLit); ok {
-				result = testcall.Text(lit)
-			}
-		}
-		return true
+		},
 	})
 	return result
 }
