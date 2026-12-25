@@ -121,6 +121,14 @@ func Bare() Config {
 	return cfg
 }
 
+func Add(cfg Config, path string) (Config, error) {
+	user, err := read(path)
+	if err != nil {
+		return cfg, err
+	}
+	return Merge(cfg, user), nil
+}
+
 // Merge returns a new Config where user values override defaults.
 // Rules: user entry wins over default entry.
 // Match: user patterns are added; for the same pattern, user rules win.

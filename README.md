@@ -63,6 +63,7 @@ Create `.indra.toml` in your project root:
 An unknown key or a syntax error stops the run with exit code `12`.
 `ignore = ["gen/**"]` skips files.
 With `--no-config` only the rules of `--plugins` and `--transform` run.
+`INDRA_CONFIG_FILE=ci.toml` adds the config from `ci.toml`, with or without `--no-config`.
 A `[match]` pattern with `/` matches the path relative to the config, other patterns match the file name.
 A rule table can have `exclude` with node types and patterns.
 

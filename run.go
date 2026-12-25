@@ -165,12 +165,20 @@ func run(registry []loader.PluginFuncs, o options, w io.Writer) error {
 }
 
 func loadConfig(o options) (config.Config, error) {
-	if o.config {
-		return config.Load(".")
-	}
 	cfg := config.Bare()
 	cfg.Dir, _ = filepath.Abs(".")
-	return cfg, nil
+	if o.config {
+		loaded, err := config.Load(".")
+		if err != nil {
+			return loaded, err
+		}
+		cfg = loaded
+	}
+	name := os.Getenv("INDRA_CONFIG_FILE")
+	if name == "" {
+		return cfg, nil
+	}
+	return config.Add(cfg, name)
 }
 
 func chooseFormatter(w io.Writer) (string, error) {

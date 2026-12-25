@@ -29,3 +29,21 @@ func TestCLINoConfig(t *testing.T) {
 		t.End()
 	})
 }
+
+func TestCLIConfigFile(t *testing.T) {
+	project(t, map[string]string{"a.go": calls, "ci.toml": "plugins = [\"hooked\"]\n", "bad.toml": "a = 1\n"})
+	t.Setenv("INDRA_CONFIG_FILE", "ci.toml")
+	added, _ := withHook(func() {}, "--no-config", "a.go")
+	t.Setenv("INDRA_CONFIG_FILE", "bad.toml")
+	bad, _ := withHook(func() {}, "a.go")
+
+	Test(t, "cli: INDRA_CONFIG_FILE adds a config", func(t *T) {
+		t.Equal(added, 1)
+		t.End()
+	})
+
+	Test(t, "cli: a broken INDRA_CONFIG_FILE is reported", func(t *T) {
+		t.Equal(bad, 12)
+		t.End()
+	})
+}

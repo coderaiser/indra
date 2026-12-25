@@ -70,3 +70,27 @@ func TestFindWithoutDirectory(t *testing.T) {
 		t.End()
 	})
 }
+
+func TestBareAndAdd(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "ci.toml")
+	_ = os.WriteFile(path, []byte("plugins = [\"tape\"]\n"), 0o644)
+	bare := config.Bare()
+	added, _ := config.Add(bare, path)
+	_, failed := config.Add(bare, filepath.Join(dir, "missing.toml"))
+
+	Test(t, "config: bare has no rules", func(t *T) {
+		t.Ok(bare.Rules == nil && bare.Match == nil)
+		t.End()
+	})
+
+	Test(t, "config: add merges a file", func(t *T) {
+		t.DeepEqual(added.Plugins, []string{"tape"})
+		t.End()
+	})
+
+	Test(t, "config: add reports a missing file", func(t *T) {
+		t.Ok(failed)
+		t.End()
+	})
+}
