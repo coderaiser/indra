@@ -59,6 +59,7 @@ func parseOptions(args []string) (options, error) {
 		"-f":          func(v string) error { o.format = v; return nil },
 		"--format":    func(v string) error { o.format = v; return nil },
 		"--plugins":   func(v string) error { o.plugins = append(o.plugins, split(v)...); return nil },
+		"-t":          func(v string) error { o.transform = append(o.transform, v); return nil },
 		"--transform": func(v string) error { o.transform = append(o.transform, v); return nil },
 		"--rulesdir":  func(v string) error { o.rulesdir = append(o.rulesdir, v); return nil },
 		"--enable":    func(v string) error { o.enable = append(o.enable, v); return nil },

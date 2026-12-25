@@ -152,7 +152,7 @@ func TestCLITransformAndRulesdir(t *testing.T) {
 		"unknown/other.toml": "other = 1\n",
 		"syntax/broken.toml": "report\n",
 	})
-	code, _ := cli("--fix", "--rulesdir", "rules", "--transform", "foo(__a) -> zed(__a)", "--plugins", "use-qux", "a.go")
+	code, _ := cli("--fix", "--rulesdir", "rules", "-t", "foo(__a) -> zed(__a)", "--plugins", "use-qux", "a.go")
 	out := read("a.go")
 	bad, _ := cli("--rulesdir", "bad", "a.go")
 	unknown, _ := cli("--rulesdir", "unknown", "a.go")
