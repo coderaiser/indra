@@ -1,3 +1,11 @@
+2026.12.25, v1.2.1
+
+fix:
+- 68b84ca cli: --no-config runs only --plugins and --transform, like in putout
+
+feature:
+- 6befa70 config: INDRA_CONFIG_FILE adds a config
+
 2026.12.25, v1.2.0
 
 fix:
