@@ -2,6 +2,7 @@ package indra_test
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -106,6 +107,39 @@ func TestCLICharacterDevice(t *testing.T) {
 	Test(t, "cli: a terminal keeps colors and still reports", func(t *T) {
 		result := indra.Code(err)
 		t.Equal(result, 1)
+		t.End()
+	})
+}
+
+func TestCLIRuleAsList(t *testing.T) {
+	project(t, map[string]string{"a_test.go": sliceSrc, ".indra.toml": "[match.\"*_test.go\"]\ntape = [\"off\", {}]\n"})
+	off, _ := cli("a_test.go")
+	os.WriteFile(".indra.toml", []byte("[match.\"*_test.go\"]\ntape = [\"on\", {}]\n"), 0644)
+	on, _ := cli("a_test.go")
+	os.WriteFile(".indra.toml", []byte("[match.\"*_test.go\"]\ntape = [\"on\", 1]\n"), 0644)
+	broken, _ := cli("a_test.go")
+
+	Test(t, "cli: a rule can be a list with options", func(t *T) {
+		expected := []int{0, 1, 12}
+		t.DeepEqual([]int{off, on, broken}, expected)
+		t.End()
+	})
+}
+
+func TestCLIChildConfig(t *testing.T) {
+	dir := project(t, map[string]string{
+		".indra.toml":     "[match]\n\"*_test.go\" = { \"tape\" = \"off\" }\n",
+		"sub/.indra.toml": "[rules]\n",
+		"sub/a_test.go":   sliceSrc,
+	})
+	t.Chdir(filepath.Join(dir, "sub"))
+	kept, _ := cli("a_test.go")
+	os.WriteFile(filepath.Join(dir, ".indra.toml"), []byte("[rules\n"), 0644)
+	broken, _ := cli("a_test.go")
+
+	Test(t, "cli: a child config keeps the rules of the parent", func(t *T) {
+		expected := []int{0, 12}
+		t.DeepEqual([]int{kept, broken}, expected)
 		t.End()
 	})
 }

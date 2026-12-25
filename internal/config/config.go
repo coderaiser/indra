@@ -188,26 +188,62 @@ func Load(dir string) (Config, error) {
 		result.Dir, _ = filepath.Abs(dir)
 		return result, nil
 	}
+	var paths []string
+	for found {
+		paths = append(paths, path)
+		parent := filepath.Dir(filepath.Dir(path))
+		if parent == filepath.Dir(path) {
+			break
+		}
+		path, found = Find(parent)
+	}
+	for i := len(paths) - 1; i >= 0; i-- {
+		user, err := read(paths[i])
+		if err != nil {
+			return Default(), err
+		}
+		result = Merge(result, user)
+	}
+	result.Dir = filepath.Dir(paths[0])
+	return result, nil
+}
+
+func read(path string) (Config, error) {
 	var user Config
 	meta, err := toml.DecodeFile(path, &user)
 	var parseError toml.ParseError
 	if errors.As(err, &parseError) {
-		return result, fmt.Errorf("%s:%d: %s", path, parseError.Position.Line, parseError.Message)
+		return user, fmt.Errorf("%s:%d: %s", path, parseError.Position.Line, parseError.Message)
 	}
 	if err != nil {
-		return result, fmt.Errorf("%s: %w", path, err)
+		return user, fmt.Errorf("%s: %w", path, err)
 	}
 	for _, key := range meta.Undecoded() {
 		if key[0] != "rules" && key[0] != "match" {
-			return result, unknown(path, key.String())
+			return user, unknown(path, key.String())
 		}
 	}
-	if err := validate(path, user); err != nil {
-		return result, err
+	simplify(user.Rules)
+	for _, rules := range user.Match {
+		simplify(rules)
 	}
-	merged := Merge(result, user)
-	merged.Dir = filepath.Dir(path)
-	return merged, nil
+	return user, validate(path, user)
+}
+
+func simplify(rules map[string]any) {
+	for rule, value := range rules {
+		list, ok := value.([]any)
+		if !ok || len(list) != 2 {
+			continue
+		}
+		options, ok := list[1].(map[string]any)
+		switch {
+		case ok && list[0] == "on":
+			rules[rule] = options
+		case ok && list[0] == "off":
+			rules[rule] = "off"
+		}
+	}
 }
 
 func unknown(path, key string) error {
