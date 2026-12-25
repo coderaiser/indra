@@ -144,7 +144,7 @@ func lineColumn(src string, offset int) types.Position {
 	if idx := strings.LastIndexByte(src[:offset], '\n'); idx != -1 {
 		column = offset - idx - 1
 	}
-	return types.Position{Line: line, Column: column + 1}
+	return types.Position{Line: line, Column: column}
 }
 
 // CreateTestConfig is CreateTest with a loader.Config applied when resolving

@@ -3,88 +3,76 @@
 package formatter_codeframe
 
 import (
-	"bytes"
 	"fmt"
+	"strconv"
 	"strings"
 
 	dump "coderaiser/indra/internal/formatter_dump"
 	"coderaiser/indra/types"
 )
 
-const context = 2 // lines before and after
+const (
+	above = 2
+	below = 3
+)
 
 // Format shows each error with surrounding source context.
-// Falls back to dump if source is nil or line is out of range.
 func Format(name string, source []byte, places []types.Place, index, count, filesWithIssues, errorsCount int) string {
-	last := index == count-1
-
-	if len(places) == 0 {
-		if !last || errorsCount == 0 {
-			return ""
-		}
-		return dump.Summary(errorsCount, filesWithIssues)
-	}
-
 	var sb strings.Builder
-	fmt.Fprintf(&sb, "\033[4m%s\033[0m\n", name)
-
 	lines := splitLines(source)
 
 	for _, pl := range places {
-		fmt.Fprintf(&sb, "  \033[90m%d:%d\033[0m  \033[31merror\033[0m   %s   \033[90m%s\033[0m\n",
-			pl.Position.Line, pl.Position.Column, pl.Message, pl.Rule)
-
-		col := pl.Position.Column
-		if col < 1 {
-			col = 1
-		}
-		indent := strings.Repeat(" ", col-1)
-		numWidth := len(fmt.Sprintf("%d", pl.Position.Line))
-		prefix := strings.Repeat(" ", numWidth+2+1)
-		fmt.Fprintf(&sb, "%s| %s\033[33m^\033[0m %s \033[90m(%s)\033[0m\n",
-			prefix, indent, pl.Message, pl.Rule)
-
-		if source == nil || pl.Position.Line < 1 || pl.Position.Line > len(lines) {
-			continue
-		}
-
-		start := pl.Position.Line - context - 1
-		if start < 0 {
-			start = 0
-		}
-		end := pl.Position.Line + context
-		if end > len(lines) {
-			end = len(lines)
-		}
-
-		for i := start; i < end; i++ {
-			lineNum := i + 1
-			marker := "  "
-			color := "\033[0m"
-			if lineNum == pl.Position.Line {
-				marker = "> "
-				color = "\033[1m"
-			}
-			fmt.Fprintf(&sb, "%s\033[90m%d\033[0m │ %s%s\033[0m\n",
-				marker, lineNum, color, lines[i])
-		}
-		sb.WriteByte('\n')
+		fmt.Fprintf(&sb, "%s:%d:%d\n%s\n", name, pl.Position.Line, pl.Position.Column, frame(lines, pl))
 	}
 
-	if last {
+	if index == count-1 && errorsCount > 0 {
 		sb.WriteString(dump.Summary(errorsCount, filesWithIssues))
 	}
 	return sb.String()
+}
+
+func frame(lines []string, pl types.Place) string {
+	message := fmt.Sprintf("%s \033[90m(%s)\033[39m", pl.Message, pl.Rule)
+	line := pl.Position.Line
+	if line < 1 || line > len(lines) {
+		return message + "\n"
+	}
+
+	start := max(line-above-1, 0)
+	end := min(line+below, len(lines))
+	width := len(strconv.Itoa(end))
+
+	var sb strings.Builder
+	for i := start; i < end; i++ {
+		marker := " "
+		if i+1 == line {
+			marker = "\033[31m>\033[39m"
+		}
+		text := lines[i]
+		if text != "" {
+			text = " " + text
+		}
+		fmt.Fprintf(&sb, "%s\033[90m %*d |\033[39m%s\n", marker, width, i+1, text)
+		if i+1 == line {
+			fmt.Fprintf(&sb, " \033[90m %*s |\033[39m %s\033[31m^\033[39m %s\n", width, "", spacing(lines[i], pl.Position.Column), message)
+		}
+	}
+	return sb.String()
+}
+
+func spacing(line string, column int) string {
+	column = min(max(column, 0), len(line))
+	return strings.Map(func(r rune) rune {
+		if r == '\t' {
+			return r
+		}
+		return ' '
+	}, line[:column])
 }
 
 func splitLines(src []byte) []string {
 	if src == nil {
 		return nil
 	}
-	lines := bytes.Split(src, []byte("\n"))
-	result := make([]string, len(lines))
-	for i, l := range lines {
-		result[i] = string(l)
-	}
-	return result
+	return strings.Split(string(src), "\n")
 }

@@ -5,3 +5,6 @@
 
 [match]
 "*_test.go" = { "tape" = "on" }
+
+[progress]
+minCount = 10

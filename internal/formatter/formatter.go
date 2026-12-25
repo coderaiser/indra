@@ -56,8 +56,8 @@ func ChooseByName(name string) Func {
 	case "dump":
 		return dump.Format
 	default:
-		if os.Getenv("CI") == "true" {
-			return dump.Format
+		if ci := os.Getenv("CI"); ci == "1" || ci == "true" {
+			return formatter_stream.Format
 		}
 		return pb.Format
 	}

@@ -62,7 +62,7 @@ func TestCodeframe(t *testing.T) {
 
 	Test(t, "codeframe: shows surrounding context lines", func(t *T) {
 		out := formatter_codeframe.Format("a.go", src, []types.Place{place1}, 0, 1, 1, 1)
-		t.Ok(strings.Contains(strip(out), "3 │"))
+		t.Ok(strings.Contains(strip(out), "3 |"))
 		t.End()
 	})
 
@@ -107,7 +107,7 @@ func TestCodeframe(t *testing.T) {
 
 	Test(t, "codeframe: shows caret under exact column", func(t *T) {
 		out := formatter_codeframe.Format("a.go", src, []types.Place{place1}, 0, 1, 1, 1)
-		t.Ok(strings.Contains(out, "\033[33m^\033[0m"))
+		t.Ok(strings.Contains(out, "\033[31m^\033[39m"))
 		t.End()
 	})
 
@@ -117,10 +117,20 @@ func TestCodeframe(t *testing.T) {
 		t.End()
 	})
 
-	Test(t, "codeframe: clamps column to 1 for caret line", func(t *T) {
+	Test(t, "codeframe: keeps column 0 on the caret line", func(t *T) {
 		p := types.Place{Rule: "r", Message: "m", Position: types.Position{Line: 4, Column: 0}}
 		out := formatter_codeframe.Format("a.go", src, []types.Place{p}, 0, 1, 1, 1)
-		t.Ok(strings.Contains(out, "\033[33m^\033[0m"))
+		t.Ok(strings.Contains(out, "\033[31m^\033[39m"))
+		t.End()
+	})
+}
+
+func TestCodeframeSpacing(t *testing.T) {
+	p := types.Place{Rule: "r", Message: "m", Position: types.Position{Line: 1, Column: 3}}
+	out := formatter_codeframe.Format("a.go", []byte("\tbcdef"), []types.Place{p}, 0, 1, 1, 1)
+
+	Test(t, "codeframe: pads the caret with spaces", func(t *T) {
+		t.Ok(strings.Contains(strip(out), "| \t  ^ m"))
 		t.End()
 	})
 }

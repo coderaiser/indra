@@ -137,7 +137,7 @@ func runOnce(p RunParams) []types.Place {
 			places = append(places, types.Place{
 				Rule:     item.Rule,
 				Message:  msg,
-				Position: types.Position{Line: start.Line, Column: start.Column},
+				Position: types.Position{Line: start.Line, Column: start.Column - 1},
 			})
 			if p.Fix {
 				tp.Fix(pPath, item.Options)

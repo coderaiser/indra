@@ -110,12 +110,12 @@ func TestChooseByName(t *testing.T) {
 }
 
 func TestChoose(t *testing.T) {
-	Test(t, "formatter: CI=true returns dump", func(t *T) {
+	Test(t, "formatter: CI=true returns stream", func(t *T) {
 		t.TB().Setenv("CI", "true")
 		t.TB().Setenv("INDRA_FORMATTER", "")
 		f := formatter.Choose()
 		result := fmt.Sprintf("%p", f)
-		t.Equal(result, fmt.Sprintf("%p", dump.Format))
+		t.Equal(result, fmt.Sprintf("%p", formatter_stream.Format))
 
 		t.End()
 	})

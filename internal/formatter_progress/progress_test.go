@@ -28,10 +28,10 @@ func TestProgress(t *testing.T) {
 		t.End()
 	})
 
-	Test(t, "progress: mid-run at or above minCount returns empty", func(t *T) {
+	Test(t, "progress: mid-run at or above minCount returns the percent", func(t *T) {
 		t.TB().Setenv("INDRA_PROGRESS_MIN", "0")
 		out := formatter_progress.Format("a.go", nil, nil, 0, 5, 0, 0)
-		t.NotOk(out)
+		t.Equal(out, "\r20%")
 
 		t.End()
 	})

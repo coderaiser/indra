@@ -21,9 +21,9 @@ var src = []byte("package p\n\nfunc f() {\n\tx := 1\n\t_ = 0\n}\n")
 var place1 = types.Place{Rule: "r", Message: "m", Position: types.Position{Line: 4, Column: 2}}
 
 func TestFrame(t *testing.T) {
-	Test(t, "frame: mid-run returns empty (percent on stderr)", func(t *T) {
+	Test(t, "frame: mid-run returns the percent", func(t *T) {
 		out := formatter_frame.Format("a.go", src, nil, 0, 5, 0, 0)
-		t.NotOk(out)
+		t.Equal(out, "\r20%")
 
 		t.End()
 	})
@@ -34,9 +34,9 @@ func TestFrame(t *testing.T) {
 		t.End()
 	})
 
-	Test(t, "frame: last file clean returns empty", func(t *T) {
+	Test(t, "frame: last file clean returns the percent", func(t *T) {
 		out := formatter_frame.Format("a.go", src, nil, 4, 5, 0, 0)
-		t.NotOk(out)
+		t.Equal(out, "\r100%\r")
 
 		t.End()
 	})

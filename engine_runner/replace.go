@@ -132,7 +132,7 @@ func matchItem(p RunParams, file *ast.File, src []byte, item PluginItem, rp load
 		*places = append(*places, types.Place{
 			Rule:     item.Rule,
 			Message:  msg,
-			Position: types.Position{Line: start.Line, Column: start.Column},
+			Position: types.Position{Line: start.Line, Column: start.Column - 1},
 		})
 		tmpl, hasReplace := replacer[pattern]
 		if rewrite, ok := rewriter[pattern]; ok {

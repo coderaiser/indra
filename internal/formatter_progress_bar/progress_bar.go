@@ -98,7 +98,7 @@ func ShouldShow(count int) bool {
 	if ci := os.Getenv("CI"); ci == "1" || ci == "true" {
 		return false
 	}
-	return count >= cfg.MinCount
+	return count > cfg.MinCount
 }
 
 // RenderBar renders a Unicode block progress bar. Exported for testing.

@@ -1,5 +1,3 @@
-// Package formatter_progress renders a simple percent progress on stderr
-// mid-run and falls back to the dump format on the final file.
 package formatter_progress
 
 import (
@@ -7,6 +5,7 @@ import (
 	"math"
 	"os"
 	"strconv"
+	"strings"
 
 	dump "coderaiser/indra/internal/formatter_dump"
 	"coderaiser/indra/types"
@@ -14,24 +13,26 @@ import (
 
 const defaultMin = 0
 
+var buffer strings.Builder
+
 // Format is the progress formatter.
-// Writes \r42% to stderr mid-run; returns dump output on last file.
 func Format(name string, _ []byte, places []types.Place, index, count, filesWithIssues, errorsCount int) string {
 	result := dump.Format(name, nil, places, index, count, filesWithIssues, errorsCount)
-	last := index == count-1
 
 	if !shouldShow(count) {
 		return result
 	}
 
-	pct := int(math.Round(float64(index+1) / float64(count) * 100))
-	fmt.Fprintf(os.Stderr, "\r%d%%", pct)
+	buffer.WriteString(result)
+	str := fmt.Sprintf("\r%d%%", int(math.Round(float64(index+1)/float64(count)*100)))
 
-	if last {
-		fmt.Fprintf(os.Stderr, "\r\033[2K")
-		return result
+	if index != count-1 {
+		return str
 	}
-	return ""
+
+	all := buffer.String()
+	buffer.Reset()
+	return str + "\r" + all
 }
 
 // ShouldShow returns whether progress should be shown. Exported for testing.

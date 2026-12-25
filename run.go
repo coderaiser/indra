@@ -309,7 +309,7 @@ func parserPlaces(list scanner.ErrorList) []types.Place {
 		places = append(places, types.Place{
 			Rule:     "parser",
 			Message:  e.Msg,
-			Position: types.Position{Line: e.Pos.Line, Column: e.Pos.Column},
+			Position: types.Position{Line: e.Pos.Line, Column: e.Pos.Column - 1},
 		})
 	}
 	return places

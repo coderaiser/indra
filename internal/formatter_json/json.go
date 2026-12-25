@@ -11,6 +11,7 @@ import (
 
 type fileError struct {
 	Name   string        `json:"name"`
+	Source string        `json:"source"`
 	Places []types.Place `json:"places"`
 }
 
@@ -27,12 +28,12 @@ var (
 
 // Format accumulates files with places and returns one JSON blob on the last
 // file, resetting its internal state afterwards.
-func Format(name string, _ []byte, places []types.Place, index, count, filesWithIssues, errorsCount int) string {
+func Format(name string, source []byte, places []types.Place, index, count, filesWithIssues, errorsCount int) string {
 	mu.Lock()
 	defer mu.Unlock()
 
 	if len(places) > 0 {
-		errors = append(errors, fileError{Name: name, Places: places})
+		errors = append(errors, fileError{Name: name, Source: string(source), Places: places})
 	}
 
 	if index != count-1 {
