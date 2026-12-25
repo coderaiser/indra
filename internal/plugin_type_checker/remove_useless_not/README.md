@@ -5,11 +5,11 @@
 ## ❌ Example of incorrect code
 
 ```go
-CreateTypeChecker("+: -> !+")
+CreateTypeChecker(Checks{{"+: -> !+"}})
 ```
 
 ## ✅ Example of correct code
 
 ```go
-CreateTypeChecker("+: -> -")
+CreateTypeChecker(Checks{{"+: -> -"}})
 ```

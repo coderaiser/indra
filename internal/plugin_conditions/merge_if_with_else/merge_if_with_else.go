@@ -43,13 +43,13 @@ func Fix(p Path, _ map[string]any) {
 	stripPositions(enclosingFuncBody(p))
 }
 
-var hasElseIf = CreateTypeChecker(
-	"-: node.Else -> !IfStmt",
-	"-: node.Init -> +",
-	"-: node.Else.Init -> +",
-	"-: node.Else.Else -> +",
-	"+: -> IfStmt",
-)
+var hasElseIf = CreateTypeChecker(Checks{
+	{"-: node.Else -> !IfStmt"},
+	{"-: node.Init -> +"},
+	{"-: node.Else.Init -> +"},
+	{"-: node.Else.Else -> +"},
+	{"+: -> IfStmt"},
+})
 
 func findMergeWithElse(p Path, push func(Path)) {
 	if !hasElseIf(p) {

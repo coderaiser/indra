@@ -45,9 +45,9 @@ func findUselessMatch(p Path, push func(Path)) {
 	})
 }
 
-var hasNilValue = CreateTypeChecker(
-	"+: node.Value.Name -> nil",
-)
+var hasNilValue = CreateTypeChecker(Checks{
+	{"+: node.Value.Name -> nil"},
+})
 
 // isUselessMatch reports whether fn returns an empty Matcher or a Matcher
 // whose every guard is nil. Either form makes Match() deletable: an empty
@@ -68,14 +68,14 @@ func isUselessMatch(fn *ast.FuncDecl) bool {
 	return true
 }
 
-var returnsLiteralMatcher = CreateTypeChecker(
-	"-: node.Type.Results.List.1 -> +",
-	"-: node.Type.Results.List.0.Type.Name -> !Matcher",
-	"-: node.Body.List.1 -> +",
-	"-: node.Body.List.0 -> !ReturnStmt",
-	"-: node.Body.List.0.Results.1 -> +",
-	"+: node.Body.List.0.Results.0 -> CompositeLit",
-)
+var returnsLiteralMatcher = CreateTypeChecker(Checks{
+	{"-: node.Type.Results.List.1 -> +"},
+	{"-: node.Type.Results.List.0.Type.Name -> !Matcher"},
+	{"-: node.Body.List.1 -> +"},
+	{"-: node.Body.List.0 -> !ReturnStmt"},
+	{"-: node.Body.List.0.Results.1 -> +"},
+	{"+: node.Body.List.0.Results.0 -> CompositeLit"},
+})
 
 // matcherLit returns the Matcher{...} composite literal returned by fn, or nil
 // if fn does not have the func Match() Matcher { return Matcher{...} } shape.

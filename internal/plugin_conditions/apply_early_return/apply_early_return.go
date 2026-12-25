@@ -105,16 +105,16 @@ func enclosingFuncBody(p Path) *ast.BlockStmt {
 	return body
 }
 
-var isUnwrappable = CreateTypeChecker(
-	"-: node.Init -> +",
-	"+: node.Else -> BlockStmt",
-)
+var isUnwrappable = CreateTypeChecker(Checks{
+	{"-: node.Init -> +"},
+	{"+: node.Else -> BlockStmt"},
+})
 
-var isReturnLike = CreateTypeChecker(
-	"+: -> ReturnStmt",
-	"+: node.Tok -> break",
-	"+: node.Tok -> continue",
-)
+var isReturnLike = CreateTypeChecker(Checks{
+	{"+: -> ReturnStmt"},
+	{"+: node.Tok -> break"},
+	{"+: node.Tok -> continue"},
+})
 
 func Traverse() Traverser {
 	return Traverser{"*ast.IfStmt": findEarlyReturn}

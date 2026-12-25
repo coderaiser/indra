@@ -2,4 +2,4 @@
 
 package fixture
 
-var isA = CreateTypeChecker("+: -> WrongType")
+var isA = CreateTypeChecker(Checks{{"+: -> WrongType"}})

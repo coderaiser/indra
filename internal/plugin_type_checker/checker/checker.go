@@ -29,12 +29,21 @@ func Value(node ast.Node) (string, bool) {
 	return value, true
 }
 
-func isArgument(p types.Path) bool {
-	parent, ok := p.ParentPath()
-	if !ok || !IsCall(parent.Node) {
+func isHead(p types.Path) bool {
+	entry, ok := p.ParentPath()
+	if !ok {
 		return false
 	}
-	return slices.Contains(parent.Node.(*ast.CallExpr).Args, p.Node.(ast.Expr))
+	elements := Elements(entry.Node)
+	if len(elements) == 0 || elements[0] != p.Node {
+		return false
+	}
+	list, ok := entry.ParentPath()
+	if !ok || !isList(list.Node) {
+		return false
+	}
+	call, ok := list.ParentPath()
+	return ok && IsCall(call.Node)
 }
 
 func Set(node ast.Node, value string) {
@@ -45,7 +54,7 @@ func Set(node ast.Node, value string) {
 func Find(changed func(string) bool) types.Traverser {
 	return types.Traverser{"*ast.BasicLit": func(p types.Path, push func(types.Path)) {
 		value, ok := Value(p.Node)
-		if ok && isArgument(p) && changed(value) {
+		if ok && isHead(p) && changed(value) {
 			push(p)
 		}
 	}}
@@ -63,3 +72,55 @@ var nodeTypes = strings.Fields(`
 	MapType Package ParenExpr RangeStmt ReturnStmt SelectStmt SelectorExpr SendStmt SliceExpr StarExpr
 	StructType SwitchStmt TypeAssertExpr TypeSpec TypeSwitchStmt UnaryExpr ValueSpec
 `)
+
+func isList(node ast.Node) bool {
+	lit, ok := node.(*ast.CompositeLit)
+	if !ok || lit.Type == nil {
+		return false
+	}
+	name := rules.Print(lit.Type)
+	return name == "Checks" || name == "operator.Checks"
+}
+
+func List(call *ast.CallExpr) *ast.CompositeLit {
+	if len(call.Args) != 1 || !isList(call.Args[0]) {
+		return &ast.CompositeLit{}
+	}
+	return call.Args[0].(*ast.CompositeLit)
+}
+
+func Elements(node ast.Node) []ast.Expr {
+	lit, ok := node.(*ast.CompositeLit)
+	if !ok || lit.Type != nil {
+		return nil
+	}
+	return lit.Elts
+}
+
+func Head(node ast.Node) (ast.Expr, string, bool) {
+	elements := Elements(node)
+	if len(elements) == 0 {
+		return nil, "", false
+	}
+	value, ok := Value(elements[0])
+	return elements[0], value, ok
+}
+
+func String(value string, at token.Pos) *ast.BasicLit {
+	return &ast.BasicLit{Kind: token.STRING, Value: strconv.Quote(value), ValuePos: at}
+}
+
+func Calls(visit func(*ast.CallExpr, types.Path, func(types.Path))) types.Traverser {
+	return types.Traverser{"*ast.CallExpr": func(p types.Path, push func(types.Path)) {
+		if IsCall(p.Node) {
+			visit(p.Node.(*ast.CallExpr), p, push)
+		}
+	}}
+}
+
+func Child(p types.Path, node ast.Node) types.Path {
+	p.Stack = append(slices.Clone(p.Stack), p.Node, List(p.Node.(*ast.CallExpr)))
+	p.Node = node
+	p.Cursor = nil
+	return p
+}

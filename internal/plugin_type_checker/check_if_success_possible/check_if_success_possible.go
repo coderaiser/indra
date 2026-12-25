@@ -10,14 +10,14 @@ import (
 )
 
 func fails(arg ast.Expr) bool {
-	value, ok := checker.Value(arg)
+	_, value, ok := checker.Head(arg)
 	return ok && strings.HasPrefix(value, "-")
 }
 
 func succeeds(arg ast.Expr) bool { return !fails(arg) }
 
 func find(p types.Path, push func(types.Path)) {
-	if checker.IsCall(p.Node) && !slices.ContainsFunc(p.Node.(*ast.CallExpr).Args, succeeds) {
+	if checker.IsCall(p.Node) && !slices.ContainsFunc(checker.List(p.Node.(*ast.CallExpr)).Elts, succeeds) {
 		push(p)
 	}
 }

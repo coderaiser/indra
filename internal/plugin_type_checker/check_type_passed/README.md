@@ -5,5 +5,5 @@
 ## ❌ Example of incorrect code
 
 ```go
-CreateTypeChecker("+: -> WrongType")
+CreateTypeChecker(Checks{{"+: -> WrongType"}})
 ```

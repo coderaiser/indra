@@ -2,8 +2,8 @@
 
 package fixture
 
-var isA = CreateTypeChecker("+: -> Ident")
+var isA = CreateTypeChecker(Checks{{"+: -> Ident"}})
 
 var other = create("+ -> Ident")
 
-var isZ = CreateTypeChecker("+", "->Ident")
+var isZ = CreateTypeChecker(Checks{{"+"}, {"->Ident"}})

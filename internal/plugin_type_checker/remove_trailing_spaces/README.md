@@ -5,11 +5,11 @@
 ## ❌ Example of incorrect code
 
 ```go
-CreateTypeChecker("+: -> Ident ")
+CreateTypeChecker(Checks{{"+: -> Ident "}})
 ```
 
 ## ✅ Example of correct code
 
 ```go
-CreateTypeChecker("+: -> Ident")
+CreateTypeChecker(Checks{{"+: -> Ident"}})
 ```

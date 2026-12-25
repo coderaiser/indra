@@ -8,9 +8,9 @@ import (
 	. "coderaiser/indra/types"
 )
 
-var isT = CreateTypeChecker(
-	"+: node.Name -> t",
-)
+var isT = CreateTypeChecker(Checks{
+	{"+: node.Name -> t"},
+})
 
 func Report() string { return "convert NoError(err) to NotOk(err)" }
 

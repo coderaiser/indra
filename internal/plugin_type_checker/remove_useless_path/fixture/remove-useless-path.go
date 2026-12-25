@@ -2,4 +2,4 @@
 
 package fixture
 
-var isA = CreateTypeChecker("+: path.parentPath -> +")
+var isA = CreateTypeChecker(Checks{{"+: path.parentPath -> +"}})

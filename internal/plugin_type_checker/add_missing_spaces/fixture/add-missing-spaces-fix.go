@@ -2,4 +2,4 @@
 
 package fixture
 
-var isA = CreateTypeChecker("+: Name -> Ident")
+var isA = CreateTypeChecker(Checks{{"+: Name -> Ident"}})

@@ -2,4 +2,4 @@
 
 package fixture
 
-var isA = CreateTypeChecker("+: -> -")
+var isA = CreateTypeChecker(Checks{{"+: -> -"}})

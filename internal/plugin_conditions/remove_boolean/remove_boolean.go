@@ -44,10 +44,10 @@ func Traverse() Traverser {
 	return Traverser{"*ast.BinaryExpr": findBooleanComparison}
 }
 
-var isEquality = operator.CreateTypeChecker(
-	"+: node.Op -> ==",
-	"+: node.Op -> !=",
-)
+var isEquality = operator.CreateTypeChecker(operator.Checks{
+	{"+: node.Op -> =="},
+	{"+: node.Op -> !="},
+})
 
 // findBooleanComparison matches == / != comparisons against true or false
 // whose left operand is statically boolean.
@@ -66,11 +66,11 @@ func findBooleanComparison(p Path, push func(Path)) {
 }
 
 // isBoolLit reports whether n is the predeclared true or false identifier.
-var isBoolLit = operator.CreateTypeChecker(
-	"-: -> !Ident",
-	"+: node.Name -> true",
-	"+: node.Name -> false",
-)
+var isBoolLit = operator.CreateTypeChecker(operator.Checks{
+	{"-: -> !Ident"},
+	{"+: node.Name -> true"},
+	{"+: node.Name -> false"},
+})
 
 // isBoolOperand reports whether the compared expression is statically boolean:
 // a boolean-shaped expression, or an identifier declared bool.
@@ -85,17 +85,17 @@ func isBoolOperand(p Path, e ast.Expr) bool {
 	return identIsBool(p, id)
 }
 
-var hasBoolOperator = operator.CreateTypeChecker(
-	"+: node.Op -> !",
-	"+: node.Op -> &&",
-	"+: node.Op -> ||",
-	"+: node.Op -> ==",
-	"+: node.Op -> !=",
-	"+: node.Op -> <",
-	"+: node.Op -> >",
-	"+: node.Op -> <=",
-	"+: node.Op -> >=",
-)
+var hasBoolOperator = operator.CreateTypeChecker(operator.Checks{
+	{"+: node.Op -> !"},
+	{"+: node.Op -> &&"},
+	{"+: node.Op -> ||"},
+	{"+: node.Op -> =="},
+	{"+: node.Op -> !="},
+	{"+: node.Op -> <"},
+	{"+: node.Op -> >"},
+	{"+: node.Op -> <="},
+	{"+: node.Op -> >="},
+})
 
 // exprIsBool reports whether e's shape guarantees a bool result.
 func exprIsBool(e ast.Expr) bool {

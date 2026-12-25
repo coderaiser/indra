@@ -59,14 +59,14 @@ func unparen(e ast.Expr) ast.Expr {
 	}
 }
 
-var reversible = CreateTypeChecker(
-	"+: node.Op -> >",
-	"+: node.Op -> >=",
-	"+: node.Op -> <",
-	"+: node.Op -> <=",
-	"+: node.Op -> ||",
-	"+: node.Op -> &&",
-)
+var reversible = CreateTypeChecker(Checks{
+	{"+: node.Op -> >"},
+	{"+: node.Op -> >="},
+	{"+: node.Op -> <"},
+	{"+: node.Op -> <="},
+	{"+: node.Op -> ||"},
+	{"+: node.Op -> &&"},
+})
 
 func findNegatedCondition(p Path, push func(Path)) {
 	u := p.Node.(*ast.UnaryExpr)

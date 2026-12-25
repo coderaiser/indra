@@ -37,15 +37,15 @@ func Fix(p Path, _ map[string]any) {
 	}
 }
 
-var isMergeable = CreateTypeChecker(
-	"-: node.Else -> +",
-	"-: node.Init -> +",
-	"-: node.Body.List.1 -> +",
-	"-: node.Body.List.0 -> !IfStmt",
-	"-: node.Body.List.0.Else -> +",
-	"-: node.Body.List.0.Init -> +",
-	"+: -> IfStmt",
-)
+var isMergeable = CreateTypeChecker(Checks{
+	{"-: node.Else -> +"},
+	{"-: node.Init -> +"},
+	{"-: node.Body.List.1 -> +"},
+	{"-: node.Body.List.0 -> !IfStmt"},
+	{"-: node.Body.List.0.Else -> +"},
+	{"-: node.Body.List.0.Init -> +"},
+	{"+: -> IfStmt"},
+})
 
 func findMergeCandidate(p Path, push func(Path)) {
 	if isMergeable(p) {

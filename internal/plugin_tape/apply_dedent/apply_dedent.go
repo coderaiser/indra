@@ -26,13 +26,13 @@ func Traverse() Traverser {
 
 // findDedent pushes a CallExpr when it is a dedent.Dedent call whose single
 // argument is a string literal, wherever it appears in the tree.
-var isDedent = CreateTypeChecker(
-	"-: node.Fun -> !SelectorExpr",
-	"-: node.Fun.X.Name -> !dedent",
-	"-: node.Fun.Sel.Name -> !Dedent",
-	"-: node.Args.1 -> +",
-	"+: node.Args.0 -> BasicLit",
-)
+var isDedent = CreateTypeChecker(Checks{
+	{"-: node.Fun -> !SelectorExpr"},
+	{"-: node.Fun.X.Name -> !dedent"},
+	{"-: node.Fun.Sel.Name -> !Dedent"},
+	{"-: node.Args.1 -> +"},
+	{"+: node.Args.0 -> BasicLit"},
+})
 
 func findDedent(p Path, push func(Path)) {
 	if isDedent(p) && isRaw(p) {

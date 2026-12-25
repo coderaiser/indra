@@ -2,4 +2,4 @@
 
 package fixture
 
-var isA = CreateTypeChecker("-: Node.Args -> +", "+: -> +")
+var isA = CreateTypeChecker(Checks{{"-: Node.Args -> +"}, {"+: -> +"}})

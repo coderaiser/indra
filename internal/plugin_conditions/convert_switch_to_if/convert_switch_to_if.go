@@ -50,14 +50,14 @@ func Traverse() Traverser {
 // isConvertible reports whether the switch can become a chain of ifs: a
 // tag-based switch (no Init) where every non-default case has exactly one
 // value and contains a return (and no fallthrough).
-var hasPlainTag = CreateTypeChecker(
-	"-: node.Tag -> -",
-	"-: node.Init -> +",
-	"-: parentPath -> LabeledStmt",
-	"+: -> SwitchStmt",
-)
+var hasPlainTag = CreateTypeChecker(Checks{
+	{"-: node.Tag -> -"},
+	{"-: node.Init -> +"},
+	{"-: parentPath -> LabeledStmt"},
+	{"+: -> SwitchStmt"},
+})
 
-var isReceive = CreateTypeChecker("+: node.Op -> <-")
+var isReceive = CreateTypeChecker(Checks{{"+: node.Op -> <-"}})
 
 func hasSideEffects(p Path) bool {
 	found := false
@@ -135,9 +135,9 @@ func hasReturn(p Path) bool {
 	return found
 }
 
-var isFallthrough = CreateTypeChecker(
-	"+: node.Tok -> fallthrough",
-)
+var isFallthrough = CreateTypeChecker(Checks{
+	{"+: node.Tok -> fallthrough"},
+})
 
 // hasFallthrough reports whether the sub-tree rooted at p contains a
 // fallthrough BranchStmt.
@@ -154,10 +154,10 @@ func hasFallthrough(p Path) bool {
 	return found
 }
 
-var isUnlabeledBreak = CreateTypeChecker(
-	"-: node.Label -> +",
-	"+: node.Tok -> break",
-)
+var isUnlabeledBreak = CreateTypeChecker(Checks{
+	{"-: node.Label -> +"},
+	{"+: node.Tok -> break"},
+})
 
 func hasInnerBreak(p Path, body []ast.Stmt) bool {
 	found := false
@@ -179,9 +179,9 @@ func hasInnerBreak(p Path, body []ast.Stmt) bool {
 	return found
 }
 
-var isBreak = CreateTypeChecker(
-	"+: node.Tok -> break",
-)
+var isBreak = CreateTypeChecker(Checks{
+	{"+: node.Tok -> break"},
+})
 
 // removeBreaks drops break statements from a case body. A break at the end of a
 // case body is meaningless once the switch becomes an if.

@@ -26,15 +26,15 @@ func Traverse() Traverser {
 	return Traverser{"*ast.File": findForCalls}
 }
 
-var isFor = CreateTypeChecker(
-	"-: node.X.Name -> !indratest",
-	"+: node.Sel.Name -> For",
-)
+var isFor = CreateTypeChecker(Checks{
+	{"-: node.X.Name -> !indratest"},
+	{"+: node.Sel.Name -> For"},
+})
 
-var isT = CreateTypeChecker(
-	"-: node.X.Name -> !indratest",
-	"+: node.Sel.Name -> T",
-)
+var isT = CreateTypeChecker(Checks{
+	{"-: node.X.Name -> !indratest"},
+	{"+: node.Sel.Name -> T"},
+})
 
 func findForCalls(p Path, push func(Path)) {
 	if hasForCall(p) {

@@ -56,7 +56,16 @@ func Fix(p types.Path, _ map[string]any) {
 			Values: []ast.Expr{&ast.CallExpr{
 				Fun:    &ast.Ident{Name: "CreateTypeChecker", NamePos: at},
 				Lparen: at,
-				Args:   []ast.Expr{&ast.BasicLit{Kind: token.STRING, Value: strconv.Quote("+: -> " + name), ValuePos: at}},
+				Args: []ast.Expr{&ast.CompositeLit{
+					Type:   &ast.Ident{Name: "Checks", NamePos: at},
+					Lbrace: at,
+					Elts: []ast.Expr{&ast.CompositeLit{
+						Lbrace: at,
+						Elts:   []ast.Expr{&ast.BasicLit{Kind: token.STRING, Value: strconv.Quote("+: -> " + name), ValuePos: at}},
+						Rbrace: at,
+					}},
+					Rbrace: at,
+				}},
 				Rparen: at,
 			}},
 		}},

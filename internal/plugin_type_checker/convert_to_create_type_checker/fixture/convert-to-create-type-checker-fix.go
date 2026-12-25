@@ -2,4 +2,4 @@
 
 package fixture
 
-var isReturn = CreateTypeChecker("+: -> ReturnStmt")
+var isReturn = CreateTypeChecker(Checks{{"+: -> ReturnStmt"}})

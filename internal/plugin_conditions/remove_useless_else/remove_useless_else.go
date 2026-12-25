@@ -55,18 +55,18 @@ func findUselessElse(p Path, push func(Path)) {
 	push(p)
 }
 
-var isUnwrappable = CreateTypeChecker(
-	"-: node.Init -> +",
-	"-: parentPath -> IfStmt",
-	"-: parentPath -> LabeledStmt",
-	"+: node.Else -> BlockStmt",
-)
+var isUnwrappable = CreateTypeChecker(Checks{
+	{"-: node.Init -> +"},
+	{"-: parentPath -> IfStmt"},
+	{"-: parentPath -> LabeledStmt"},
+	{"+: node.Else -> BlockStmt"},
+})
 
-var isReturnLike = CreateTypeChecker(
-	"+: -> ReturnStmt",
-	"+: node.Tok -> break",
-	"+: node.Tok -> continue",
-)
+var isReturnLike = CreateTypeChecker(Checks{
+	{"+: -> ReturnStmt"},
+	{"+: node.Tok -> break"},
+	{"+: node.Tok -> continue"},
+})
 
 func Traverse() Traverser {
 	return Traverser{"*ast.IfStmt": findUselessElse}

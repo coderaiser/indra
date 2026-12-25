@@ -5,11 +5,11 @@
 ## ❌ Example of incorrect code
 
 ```go
-CreateTypeChecker("+: path.parentPath -> +")
+CreateTypeChecker(Checks{{"+: path.parentPath -> +"}})
 ```
 
 ## ✅ Example of correct code
 
 ```go
-CreateTypeChecker("+: parentPath -> +")
+CreateTypeChecker(Checks{{"+: parentPath -> +"}})
 ```

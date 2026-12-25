@@ -23,8 +23,10 @@ func count(path types.Path) int {
 }
 
 func TestChecker(t *testing.T) {
-	call := parse(`operator.CreateTypeChecker("a")`).(*ast.CallExpr)
-	argument := call.Args[0]
+	call := parse(`operator.CreateTypeChecker(operator.Checks{{"a"}})`).(*ast.CallExpr)
+	list := checker.List(call)
+	entry := list.Elts[0]
+	argument := checker.Elements(entry)[0]
 	other := parse(`create("a")`).(*ast.CallExpr)
 	number, numeric := checker.Value(parse("1"))
 
@@ -38,12 +40,15 @@ func TestChecker(t *testing.T) {
 		t.End()
 	})
 
-	Test(t, "checker: finds only direct arguments", func(t *T) {
-		inside := count(types.Path{Node: argument, Stack: []ast.Node{call}})
-		outside := count(types.Path{Node: other.Args[0], Stack: []ast.Node{other}})
+	Test(t, "checker: finds only the first element of a checker", func(t *T) {
+		inside := count(types.Path{Node: argument, Stack: []ast.Node{call, list, entry}})
+		outside := count(types.Path{Node: argument, Stack: []ast.Node{other, list, entry}})
+		noList := count(types.Path{Node: argument, Stack: []ast.Node{call, other, entry}})
+		noEntry := count(types.Path{Node: argument, Stack: []ast.Node{other}})
 		root := count(types.Path{Node: argument})
-		expected := []int{1, 0, 0}
-		t.DeepEqual([]int{inside, outside, root}, expected)
+		result := []int{inside, outside, noList, noEntry, root, count(types.Path{Node: argument, Stack: []ast.Node{entry}})}
+		expected := []int{1, 0, 0, 0, 0, 0}
+		t.DeepEqual(result, expected)
 		t.End()
 	})
 

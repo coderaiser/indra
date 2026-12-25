@@ -77,16 +77,16 @@ func hasPluginStruct(file *ast.File) bool {
 // isCompareNil reports whether binary is a `compare.GetTemplateValues(...) != nil`
 // expression: a not-equal comparison whose left side is a GetTemplateValues
 // call on the compare selector and whose right side is nil.
-var isCompareNil = CreateTypeChecker(
-	"-: node.Op -> !!=",
-	"-: node.X -> !CallExpr",
-	"-: node.X.Fun -> !SelectorExpr",
-	"-: node.X.Fun.X -> !Ident",
-	"-: node.X.Fun.X.Name -> !compare",
-	"-: node.X.Fun.Sel.Name -> !GetTemplateValues",
-	"-: node.Y -> !Ident",
-	"+: node.Y.Name -> nil",
-)
+var isCompareNil = CreateTypeChecker(Checks{
+	{"-: node.Op -> !!="},
+	{"-: node.X -> !CallExpr"},
+	{"-: node.X.Fun -> !SelectorExpr"},
+	{"-: node.X.Fun.X -> !Ident"},
+	{"-: node.X.Fun.X.Name -> !compare"},
+	{"-: node.X.Fun.Sel.Name -> !GetTemplateValues"},
+	{"-: node.Y -> !Ident"},
+	{"+: node.Y.Name -> nil"},
+})
 
 // retargetImport turns the "coderaiser/indra/compare" import spec into the
 // operator dot-import.

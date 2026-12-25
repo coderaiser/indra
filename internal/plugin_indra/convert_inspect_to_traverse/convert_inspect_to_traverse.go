@@ -36,12 +36,12 @@ func findInspectCalls(p Path, push func(Path)) {
 }
 
 // isInspectCall reports whether call is an ast.Inspect(f, fn) call expression.
-var isInspectCall = CreateTypeChecker(
-	"-: node.Fun -> !SelectorExpr",
-	"-: node.Fun.X -> !Ident",
-	"-: node.Fun.X.Name -> !ast",
-	"+: node.Fun.Sel.Name -> Inspect",
-)
+var isInspectCall = CreateTypeChecker(Checks{
+	{"-: node.Fun -> !SelectorExpr"},
+	{"-: node.Fun.X -> !Ident"},
+	{"-: node.Fun.X.Name -> !ast"},
+	{"+: node.Fun.Sel.Name -> Inspect"},
+})
 
 // hasTraverser reports whether the file declares a function returning the
 // Traverser type — the marker of an AST-walking plugin file.
