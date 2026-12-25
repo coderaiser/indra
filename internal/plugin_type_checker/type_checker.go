@@ -4,6 +4,7 @@ import (
 	"coderaiser/indra/internal/plugin_type_checker/add_missing_arrow"
 	"coderaiser/indra/internal/plugin_type_checker/add_missing_colon"
 	"coderaiser/indra/internal/plugin_type_checker/add_missing_spaces"
+	"coderaiser/indra/internal/plugin_type_checker/apply"
 	"coderaiser/indra/internal/plugin_type_checker/check_if_success_possible"
 	"coderaiser/indra/internal/plugin_type_checker/check_type_passed"
 	"coderaiser/indra/internal/plugin_type_checker/convert_arrow_to_checker"
@@ -38,5 +39,6 @@ func Rules() []types.Rule {
 		{Name: "reverse-comparison", Plugin: reverse_comparison.Plugin{}},
 		{Name: "remove-useless-colon", Plugin: remove_useless_colon.Plugin{}},
 		{Name: "convert-arrow-to-checker", Plugin: convert_arrow_to_checker.Plugin{}},
+		{Name: "apply", Plugin: apply.Plugin{}},
 	}
 }

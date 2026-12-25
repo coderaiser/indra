@@ -187,7 +187,8 @@ func TestCreateTypeCheckerTuples(t *testing.T) {
 
 	Test(t, "tuple: a missing value only matches a negation", func(t *T) {
 		result := []bool{check([]any{"+: Nope", isIdent}), check([]any{"+: Nope -> !", isIdent})}
-		t.DeepEqual(result, []bool{false, true})
+		expected := []bool{false, true}
+		t.DeepEqual(result, expected)
 		t.End()
 	})
 

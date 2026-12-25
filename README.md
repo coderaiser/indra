@@ -216,6 +216,7 @@ The group is off by default and `[match]` turns it on for `*_test.go`.
 | `type-checker/remove-useless-not` | [📖](internal/plugin_type_checker/remove_useless_not/README.md) | avoid a useless '!' |
 | `type-checker/remove-useless-path` | [📖](internal/plugin_type_checker/remove_useless_path/README.md) | avoid a useless 'path' in a selector |
 | `type-checker/remove-useless-spaces` | [📖](internal/plugin_type_checker/remove_useless_spaces/README.md) | remove useless spaces in a checker |
+| `type-checker/apply` | [📖](internal/plugin_type_checker/apply/README.md) | apply type checker to a function |
 | `type-checker/remove-useless-success` | [📖](internal/plugin_type_checker/remove_useless_success/README.md) | merge the last fail with a success that follows it |
 | `type-checker/remove-useless-colon` | [📖](internal/plugin_type_checker/remove_useless_colon/README.md) | remove useless colon of type checker |
 | `type-checker/merge-tuples` | [📖](internal/plugin_type_checker/merge_tuples/README.md) | merge tuple of type checker |
