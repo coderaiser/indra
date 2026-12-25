@@ -3,26 +3,12 @@ package apply_insert_after
 import (
 	"go/ast"
 
+	"coderaiser/indra/internal/plugin_indra/receiver"
+
 	"coderaiser/indra/types"
 )
 
 func Report(_ types.Path) string { return "use InsertAfter from operator" }
-
-func dotImported(p types.Path) bool {
-	if len(p.Stack) == 0 {
-		return false
-	}
-	file, ok := p.Stack[0].(*ast.File)
-	if !ok {
-		return false
-	}
-	for _, spec := range file.Imports {
-		if spec.Name != nil && spec.Name.Name == "." && spec.Path.Value == `"coderaiser/indra/operator"` {
-			return true
-		}
-	}
-	return false
-}
 
 func find(p types.Path, push func(types.Path)) {
 	call := p.Node.(*ast.CallExpr)
@@ -30,8 +16,7 @@ func find(p types.Path, push func(types.Path)) {
 	if !ok || selector.Sel.Name != "InsertAfter" || len(call.Args) != 1 {
 		return
 	}
-	target, ok := selector.X.(*ast.Ident)
-	if ok && (target.Name == "p" || target.Name == "path") && dotImported(p) {
+	if receiver.IsPath(p, selector.X) {
 		push(p)
 	}
 }

@@ -24,4 +24,14 @@ func TestApplyReplaceWith(t *testing.T) {
 		t.NoReport("keep-1")
 		t.End()
 	})
+
+	Test(t, "indra/apply-replace-with: report: any-name", func(t *T) {
+		t.Report("any-name", "use ReplaceWith from operator")
+		t.End()
+	})
+
+	Test(t, "indra/apply-replace-with: transform: any-name", func(t *T) {
+		t.Transform("any-name")
+		t.End()
+	})
 }

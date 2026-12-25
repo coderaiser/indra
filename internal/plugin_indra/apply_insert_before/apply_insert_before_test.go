@@ -24,4 +24,14 @@ func TestApplyInsertBefore(t *testing.T) {
 		t.NoReport("keep-1")
 		t.End()
 	})
+
+	Test(t, "indra/apply-insert-before: report: any-name", func(t *T) {
+		t.Report("any-name", "use InsertBefore from operator")
+		t.End()
+	})
+
+	Test(t, "indra/apply-insert-before: transform: any-name", func(t *T) {
+		t.Transform("any-name")
+		t.End()
+	})
 }

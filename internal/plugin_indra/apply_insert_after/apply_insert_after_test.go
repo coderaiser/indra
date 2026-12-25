@@ -24,4 +24,14 @@ func TestApplyInsertAfter(t *testing.T) {
 		t.NoReport("keep-1")
 		t.End()
 	})
+
+	Test(t, "indra/apply-insert-after: report: any-name", func(t *T) {
+		t.Report("any-name", "use InsertAfter from operator")
+		t.End()
+	})
+
+	Test(t, "indra/apply-insert-after: transform: any-name", func(t *T) {
+		t.Transform("any-name")
+		t.End()
+	})
 }

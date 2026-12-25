@@ -24,4 +24,14 @@ func TestApplyRemove(t *testing.T) {
 		t.NoReport("keep-1")
 		t.End()
 	})
+
+	Test(t, "indra/apply-remove: report: any-name", func(t *T) {
+		t.Report("any-name", "use Remove from operator")
+		t.End()
+	})
+
+	Test(t, "indra/apply-remove: transform: any-name", func(t *T) {
+		t.Transform("any-name")
+		t.End()
+	})
 }
