@@ -2,6 +2,7 @@ package remove_useless_prefix
 
 import (
 	"go/ast"
+	"maps"
 
 	. "coderaiser/indra/operator"
 	. "coderaiser/indra/types"
@@ -89,6 +90,7 @@ func usedBareNames(p Path) map[string]bool {
 func hasLocalCollision(p Path, alias string) bool {
 	file := p.Node.(*ast.File)
 	declared := declaredNames(file)
+	maps.Copy(declared, packageNames(p))
 	usedBare := usedBareNames(p)
 	collision := false
 	p.Traverse(map[string]func(Path){
@@ -128,6 +130,19 @@ func declaredNames(file *ast.File) map[string]bool {
 					}
 				}
 			}
+		}
+	}
+	return names
+}
+
+func packageNames(p Path) map[string]bool {
+	names := map[string]bool{}
+	if p.Info == nil {
+		return names
+	}
+	for _, object := range p.Info().Defs {
+		if object != nil && object.Parent() == object.Pkg().Scope() {
+			names[object.Name()] = true
 		}
 	}
 	return names
