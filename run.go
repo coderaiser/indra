@@ -168,7 +168,7 @@ func loadConfig(o options) (config.Config, error) {
 	if o.config {
 		return config.Load(".")
 	}
-	cfg := config.Default()
+	cfg := config.Bare()
 	cfg.Dir, _ = filepath.Abs(".")
 	return cfg, nil
 }
@@ -251,7 +251,7 @@ func lintFiles(registry []loader.PluginFuncs, cfg config.Config, o options, file
 		items := loadPlugins(registry, configForFile(cfg, filename))
 		if len(o.plugins) > 0 {
 			items = filterPlugins(items, o.plugins)
-		} else if len(names) > 0 {
+		} else if len(names) > 0 || !o.config {
 			items = filterPlugins(items, names)
 		}
 		for j := range items {

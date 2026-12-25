@@ -114,6 +114,13 @@ func Default() Config {
 	return cfg
 }
 
+func Bare() Config {
+	cfg := Default()
+	cfg.Rules = nil
+	cfg.Match = nil
+	return cfg
+}
+
 // Merge returns a new Config where user values override defaults.
 // Rules: user entry wins over default entry.
 // Match: user patterns are added; for the same pattern, user rules win.
