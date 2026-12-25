@@ -209,9 +209,6 @@ func compound(expr ast.Expr) bool {
 }
 
 func operandOf(path types.Path) bool {
-	if len(path.Stack) == 0 {
-		return false
-	}
 	switch path.Stack[len(path.Stack)-1].(type) {
 	case *ast.BinaryExpr, *ast.UnaryExpr, *ast.StarExpr:
 		return true

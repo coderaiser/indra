@@ -188,14 +188,13 @@ func Load(dir string) (Config, error) {
 		result.Dir, _ = filepath.Abs(dir)
 		return result, nil
 	}
-	var paths []string
-	for found {
-		paths = append(paths, path)
-		parent := filepath.Dir(filepath.Dir(path))
-		if parent == filepath.Dir(path) {
+	paths := []string{path}
+	for current := filepath.Dir(path); current != filepath.Dir(current); current = filepath.Dir(path) {
+		path, found = Find(filepath.Dir(current))
+		if !found {
 			break
 		}
-		path, found = Find(parent)
+		paths = append(paths, path)
 	}
 	for i := len(paths) - 1; i >= 0; i-- {
 		user, err := read(paths[i])
