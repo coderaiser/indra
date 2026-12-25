@@ -10,134 +10,113 @@ import (
 var Test = CreateTest("replace-test-message", replace_test_message.Plugin{})
 
 func TestReplaceTestMessage(t *testing.T) {
-	Test(t, "replace-test-message: report: replace-test-message", func(t *T) {
-		t.Report("replace-test-message", "replace test message")
+	Test(t, "replace-test-message: report: report", func(t *T) {
+		t.Report("report", "Use ': report' in test message when using 't.Report()'")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: transform: replace-test-message", func(t *T) {
-		t.Transform("replace-test-message")
+	Test(t, "replace-test-message: transform: report", func(t *T) {
+		t.Transform("report")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: no report: already-correct", func(t *T) {
-		t.NoReport("already-correct")
+	Test(t, "replace-test-message: report: no-report", func(t *T) {
+		t.Report("no-report", "Use ': no report' in test message when using 't.NoReport()'")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: no report: no-fixture-call", func(t *T) {
-		t.NoReport("no-fixture-call")
+	Test(t, "replace-test-message: transform: no-report", func(t *T) {
+		t.Transform("no-report")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: report: no-separator", func(t *T) {
-		t.Report("no-separator", "replace test message")
+	Test(t, "replace-test-message: report: no-report-after-transform", func(t *T) {
+		t.Report("no-report-after-transform", "Use ': no report after transform' in test message when using 't.NoReportAfterTransform()'")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: transform: no-separator", func(t *T) {
-		t.Transform("no-separator")
+	Test(t, "replace-test-message: transform: no-report-after-transform", func(t *T) {
+		t.Transform("no-report-after-transform")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: no report: odd-callback", func(t *T) {
-		t.NoReport("odd-callback")
+	Test(t, "replace-test-message: report: no-report-with-options", func(t *T) {
+		t.Report("no-report-with-options", "Use ': no report with options' in test message when using 't.NoReportWithOptions()'")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: no transform: odd-callback", func(t *T) {
-		t.NoTransform("odd-callback")
+	Test(t, "replace-test-message: transform: no-report-with-options", func(t *T) {
+		t.Transform("no-report-with-options")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: no report: non-literal-call", func(t *T) {
-		t.NoReport("non-literal-call")
+	Test(t, "replace-test-message: report: transform", func(t *T) {
+		t.Report("transform", "Use ': transform' in test message when using 't.Transform()'")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: no transform: non-literal-call", func(t *T) {
-		t.NoTransform("non-literal-call")
+	Test(t, "replace-test-message: transform: transform", func(t *T) {
+		t.Transform("transform")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: report: mixed-args", func(t *T) {
-		t.Report("mixed-args", "replace test message")
+	Test(t, "replace-test-message: report: no-transform", func(t *T) {
+		t.Report("no-transform", "Use ': no transform' in test message when using 't.NoTransform()'")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: transform: mixed-args", func(t *T) {
-		t.Transform("mixed-args")
+	Test(t, "replace-test-message: transform: no-transform", func(t *T) {
+		t.Transform("no-transform")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: report: no-report-verb", func(t *T) {
-		t.Report("no-report-verb", "replace test message")
+	Test(t, "replace-test-message: report: transform-with-options", func(t *T) {
+		t.Report("transform-with-options", "Use ': transform with options' in test message when using 't.TransformWithOptions()'")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: transform: no-report-verb", func(t *T) {
-		t.Transform("no-report-verb")
+	Test(t, "replace-test-message: transform: transform-with-options", func(t *T) {
+		t.Transform("transform-with-options")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: report: no-transform-verb", func(t *T) {
-		t.Report("no-transform-verb", "replace test message")
+	Test(t, "replace-test-message: report: no-transform-with-options", func(t *T) {
+		t.Report("no-transform-with-options", "Use ': no transform with options' in test message when using 't.NoTransformWithOptions()'")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: transform: no-transform-verb", func(t *T) {
-		t.Transform("no-transform-verb")
+	Test(t, "replace-test-message: transform: no-transform-with-options", func(t *T) {
+		t.Transform("no-transform-with-options")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: report: wrong-verb", func(t *T) {
-		t.Report("wrong-verb", "replace test message")
+	Test(t, "replace-test-message: report: backtick", func(t *T) {
+		t.Report("backtick", "Use ': transform' in test message when using 't.Transform()'")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: transform: wrong-verb", func(t *T) {
-		t.Transform("wrong-verb")
+	Test(t, "replace-test-message: transform: backtick", func(t *T) {
+		t.Transform("backtick")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: report: wrong-fixture", func(t *T) {
-		t.Report("wrong-fixture", "replace test message")
+	Test(t, "replace-test-message: no report: correct", func(t *T) {
+		t.NoReport("correct")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: transform: wrong-fixture", func(t *T) {
-		t.Transform("wrong-fixture")
+	Test(t, "replace-test-message: no report: unknown-verb", func(t *T) {
+		t.NoReport("unknown-verb")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: report: extract-verb-skips", func(t *T) {
-		t.Report("extract-verb-skips", "replace test message")
+	Test(t, "replace-test-message: no report: other-method", func(t *T) {
+		t.NoReport("other-method")
 		t.End()
 	})
 
-	Test(t, "replace-test-message: transform: extract-verb-skips", func(t *T) {
-		t.Transform("extract-verb-skips")
+	Test(t, "replace-test-message: no report: no-literal", func(t *T) {
+		t.NoReport("no-literal")
 		t.End()
 	})
-
-	Test(t, "replace-test-message: report: short-message", func(t *T) {
-		t.Report("short-message", "replace test message")
-		t.End()
-	})
-
-	Test(t, "replace-test-message: transform: short-message", func(t *T) {
-		t.Transform("short-message")
-		t.End()
-	})
-
-	Test(t, "replace-test-message: report: no-fixture-name", func(t *T) {
-		t.Report("no-fixture-name", "replace test message")
-		t.End()
-	})
-
-	Test(t, "replace-test-message: transform: no-fixture-name", func(t *T) {
-		t.Transform("no-fixture-name")
-		t.End()
-	})
-
 }

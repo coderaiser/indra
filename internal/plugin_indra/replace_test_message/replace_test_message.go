@@ -1,231 +1,90 @@
 package replace_test_message
 
 import (
-	"go/ast"
+	"fmt"
+	"regexp"
 	"strings"
 
-	. "coderaiser/indra/operator"
+	"coderaiser/indra/internal/plugin_indra/testcall"
 	. "coderaiser/indra/types"
 )
 
-// fixtureMethods are the callback methods whose first string argument names a
-// fixture file used by the surrounding Test(t, msg, ...) call.
-var isFixtureCall = CreateTypeChecker(
-	"-: node.Fun -> !SelectorExpr",
-	"-: node.Fun.X.Name -> !t",
-	"-: node.Args.0 -> !BasicLit",
-	"+: node.Fun.Sel.Name -> Report",
-	"+: node.Fun.Sel.Name -> Transform",
-	"+: node.Fun.Sel.Name -> NoReport",
-	"+: node.Fun.Sel.Name -> NoTransform",
-)
+type verb struct {
+	correct   string
+	incorrect *regexp.Regexp
+}
 
-func Report(_ Path) string { return "replace test message" }
+func newVerb(correct, incorrect string) verb {
+	return verb{": " + correct, regexp.MustCompile(": " + incorrect)}
+}
 
-func Fix(p Path, _ map[string]any) { applyFix(p) }
+var verbs = map[string]verb{
+	"Report":                 newVerb("report", `(no report after transform|no report|transform|no transform)`),
+	"NoReport":               newVerb("no report", `(no report (after transform|with options)|report|(transform|no transform)(\swith options)?)`),
+	"NoReportAfterTransform": newVerb("no report after transform", `(report|transform|no transform|no report)`),
+	"NoReportWithOptions":    newVerb("no report with options", `(no report after transform(\swith options)?|report|transform|no transform|no report)`),
+	"Transform":              newVerb("transform", `(transform with options|no report after transform|no transform|report|no report)`),
+	"NoTransform":            newVerb("no transform", `(no report after transform|transform|report|no report)`),
+	"TransformWithOptions":   newVerb("transform with options", `(no report after transform|no report|report|no transform|transform)(\swith options)?`),
+	"NoTransformWithOptions": newVerb("no transform with options", `(no report after transform|transform(\swith options)?|no transform|report|no report)`),
+}
+
+func (v verb) apply(message string) string {
+	_, after, found := strings.Cut(message, v.correct)
+	if found && !strings.HasPrefix(after, " ") {
+		return message
+	}
+	match := v.incorrect.FindStringIndex(message)
+	if match == nil {
+		return message
+	}
+	return message[:match[0]] + v.correct + message[match[1]:]
+}
+
+func expected(test testcall.Test) (string, string) {
+	message := testcall.Text(test.Message)
+	method := ""
+	for _, call := range test.Calls() {
+		name := testcall.Method(call)
+		v, ok := verbs[name]
+		if !ok {
+			continue
+		}
+		next := v.apply(message)
+		if next != message && method == "" {
+			method = name
+		}
+		message = next
+	}
+	return message, method
+}
+
+func Report(p Path) string {
+	test, _ := testcall.Parse(p.Stack[len(p.Stack)-1])
+	_, method := expected(test)
+	return fmt.Sprintf("Use '%s' in test message when using 't.%s()'", verbs[method].correct, method)
+}
+
+func Fix(p Path, _ map[string]any) {
+	test, _ := testcall.Parse(p.Stack[len(p.Stack)-1])
+	message, _ := expected(test)
+	testcall.SetText(test.Message, message)
+}
 
 func Traverse() Traverser {
 	return Traverser{
-		"*ast.File": func(p Path, push func(Path)) {
-			if hasMismatch(p) {
-				push(p)
-			}
-		},
-	}
-}
-
-// extractVerb returns the canonical verb for the first t.X method call in the
-// callback body.
-func extractVerb(fnLit *ast.FuncLit) string {
-	for _, stmt := range fnLit.Body.List {
-		exprStmt, ok := stmt.(*ast.ExprStmt)
-		if !ok {
-			continue
-		}
-		call, ok := exprStmt.X.(*ast.CallExpr)
-		if !ok {
-			continue
-		}
-		sel, ok := call.Fun.(*ast.SelectorExpr)
-		if !ok {
-			continue
-		}
-		id, ok := sel.X.(*ast.Ident)
-		if !ok || id.Name != "t" {
-			continue
-		}
-		if sel.Sel.Name == "Report" {
-			return "report"
-		}
-		if sel.Sel.Name == "Transform" {
-			return "transform"
-		}
-		if sel.Sel.Name == "NoReport" {
-			return "no report"
-		}
-		if sel.Sel.Name == "NoTransform" {
-			return "no transform"
-		}
-	}
-
-	return ""
-}
-
-// extractFixtureName walks a callback body Path and returns the fixture name
-// from the first t.Report/Transform/NoReport/NoTransform call.
-func extractFixtureName(bodyPath Path) string {
-	result := ""
-	bodyPath.Traverse(map[string]func(Path){
-		"*ast.CallExpr": func(cp Path) {
-			if result != "" {
-				return
-			}
-			call := cp.Node.(*ast.CallExpr)
-			if !isFixtureCall(cp) {
-				return
-			}
-			lit := call.Args[0].(*ast.BasicLit)
-			s := lit.Value
-			if len(s) >= 2 {
-				result = s[1 : len(s)-1]
-			}
-		},
-	})
-	return result
-}
-
-// hasMismatch returns true if any Test(t, msg, ...) call has a verb segment
-// that does not match the callback method, or a missing/wrong fixture name at
-// the end of the message.
-func hasMismatch(p Path) bool {
-	found := false
-	p.Traverse(map[string]func(Path){
-		"*ast.CallExpr": func(callPath Path) {
-			call := callPath.Node.(*ast.CallExpr)
-			msgLit, fnLit, ok := testCallParts(call)
+		"*ast.CallExpr": func(p Path, push func(Path)) {
+			test, ok := testcall.Parse(p.Node)
 			if !ok {
 				return
 			}
-			verb := extractVerb(fnLit)
-			if verb == "" {
-				return
-			}
-			bodyPath := Path{Node: fnLit.Body, Stack: append(callPath.Stack, callPath.Node)}
-			fixtureName := extractFixtureName(bodyPath)
-			if fixtureName == "" {
-				return
-			}
-			msg := msgLit.Value
-			if len(msg) >= 2 {
-				inner := msg[1 : len(msg)-1]
-				parts := strings.Split(inner, ": ")
-				if len(parts) < 2 {
-					found = true
-					callPath.Stop()
-					return
-				}
-				if parts[len(parts)-1] != fixtureName {
-					found = true
-					callPath.Stop()
-					return
-				}
-				if len(parts) >= 3 && parts[1] != verb {
-					found = true
-					callPath.Stop()
-				}
+			if _, method := expected(test); method != "" {
+				testcall.Push(p, push, test)
 			}
 		},
-	})
-	return found
-}
-
-// applyFix rewrites each Test message so its verb segment matches the callback
-// method and its last ": "-separated segment equals the fixture name.
-func applyFix(path Path) {
-	path.Traverse(map[string]func(Path){
-		"*ast.CallExpr": func(callPath Path) {
-			fixTestCall(callPath)
-		},
-	})
-}
-
-func fixTestCall(callPath Path) {
-	call := callPath.Node.(*ast.CallExpr)
-
-	msgLit, fnLit, ok := testCallParts(call)
-	if !ok {
-		return
-	}
-
-	verb := extractVerb(fnLit)
-	if verb == "" {
-		return
-	}
-
-	fixtureName := extractFixtureName(Path{
-		Node:  fnLit.Body,
-		Stack: append(callPath.Stack, callPath.Node),
-	})
-	if fixtureName == "" {
-		return
-	}
-
-	fixMessage(msgLit, verb, fixtureName)
-}
-
-var isTestCall = CreateTypeChecker(
-	"-: node.Fun.Name -> !Test",
-	"-: node.Args.1 -> !BasicLit",
-	"+: node.Args.2 -> FuncLit",
-)
-
-func testCallParts(call *ast.CallExpr) (*ast.BasicLit, *ast.FuncLit, bool) {
-	if !isTestCall(Path{Node: call}) {
-		return nil, nil, false
-	}
-	return call.Args[1].(*ast.BasicLit), call.Args[2].(*ast.FuncLit), true
-}
-
-func fixMessage(msgLit *ast.BasicLit, verb, fixtureName string) {
-	msg := msgLit.Value
-	if len(msg) < 2 {
-		return
-	}
-
-	inner := msg[1 : len(msg)-1]
-	parts := strings.Split(inner, ": ")
-
-	changed := false
-
-	switch len(parts) {
-	case 0, 1:
-		parts = append(parts, fixtureName)
-		changed = true
-
-	case 2:
-		if parts[1] != fixtureName {
-			parts = append(parts, fixtureName)
-			changed = true
-		}
-
-	default:
-		if parts[1] != verb {
-			parts[1] = verb
-			changed = true
-		}
-
-		if parts[len(parts)-1] != fixtureName {
-			parts[len(parts)-1] = fixtureName
-			changed = true
-		}
-	}
-
-	if changed {
-		msgLit.Value = `"` + strings.Join(parts, ": ") + `"`
 	}
 }
 
-// Plugin wraps the rule for the registry: an AST-walking plugin.
 type Plugin struct{}
 
 func (Plugin) Report(p Path) string            { return Report(p) }

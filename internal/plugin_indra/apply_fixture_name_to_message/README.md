@@ -1,6 +1,6 @@
 # apply-fixture-name-to-message
 
-> Prefix test message with rule name
+> Apply rule name and fixture name to test message
 
 ## Example
 
@@ -12,7 +12,8 @@ import . "coderaiser/indra/internal/test"
 var Test = CreateTest("remove-skip", nil)
 
 func f(t *test.T) {
-    Test(t, "report Test.Skip call", func(t *T) {
+    Test(t, "report: skip", func(t *T) {
+        t.Report("remove-skip", "remove Test.Skip call")
         t.End()
     })
 }
@@ -26,7 +27,8 @@ import . "coderaiser/indra/internal/test"
 var Test = CreateTest("remove-skip", nil)
 
 func f(t *test.T) {
-    Test(t, "remove-skip: report Test.Skip call", func(t *T) {
+    Test(t, "remove-skip: report: remove-skip", func(t *T) {
+        t.Report("remove-skip", "remove Test.Skip call")
         t.End()
     })
 }

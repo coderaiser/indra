@@ -4,10 +4,11 @@ package fixture
 
 import . "coderaiser/indra/internal/test"
 
-var Test = CreateTest("remove-skip", nil)
+var Test = CreateTest("x", nil)
 
 func f(t *testing.T) {
-	Test(t, "remove-skip: some message", func(t *T) {
+	Test(t, `x: report`, func(t *T) {
+		t.Transform("x")
 		t.End()
 	})
 }

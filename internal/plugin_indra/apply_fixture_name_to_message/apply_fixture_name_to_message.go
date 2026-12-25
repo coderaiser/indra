@@ -2,192 +2,112 @@ package apply_fixture_name_to_message
 
 import (
 	"go/ast"
+	"slices"
 	"strings"
 
-	. "coderaiser/indra/operator"
+	"coderaiser/indra/internal/plugin_indra/testcall"
 	. "coderaiser/indra/types"
 )
 
-func Report(_ Path) string { return "apply fixture name to message" }
+var fixtures = []string{"report", "transform", "comparePlaces"}
+
+var names = append([]string{
+	"transform with options",
+	"report with options",
+	"no transform with options",
+	"no report",
+	"no transform",
+	"no report after transform",
+	"no report with options",
+}, fixtures...)
+
+func Report(_ Path) string { return "Apply 'fixture' name to 'message'" }
 
 func Fix(p Path, _ map[string]any) {
-	ruleName := extractRuleName(p)
-	applyPrefix(p, ruleName)
+	test, _ := testcall.Parse(p.Stack[len(p.Stack)-1])
+	testcall.SetText(test.Message, expected(ruleName(p.Stack[0]), test))
 }
 
 func Traverse() Traverser {
 	return Traverser{
-		"*ast.File": func(p Path, push func(Path)) {
-			ruleName := extractRuleName(p)
-			if ruleName == "" {
-				return
-			}
-			if hasMissingPrefix(p, ruleName) {
-				push(p)
+		"*ast.CallExpr": func(p Path, push func(Path)) {
+			test, ok := testcall.Parse(p.Node)
+			if ok && expected(ruleName(p.Stack[0]), test) != testcall.Text(test.Message) {
+				testcall.Push(p, push, test)
 			}
 		},
 	}
 }
 
-// extractRuleName walks the file's declarations using Path.Traverse, finds
-// var Test = CreateTest("rule-name", ...) and returns the rule name.
-func extractRuleName(p Path) string {
+func ruleName(root ast.Node) string {
 	result := ""
-	p.Traverse(map[string]func(Path){
-		"*ast.ValueSpec": func(vp Path) {
-			vs := vp.Node.(*ast.ValueSpec)
-			for i, name := range vs.Names {
-				if name.Name != "Test" || i >= len(vs.Values) {
-					continue
-				}
-				call, ok := vs.Values[i].(*ast.CallExpr)
-				if !ok {
-					continue
-				}
-				fn, ok := call.Fun.(*ast.Ident)
-				if !ok || fn.Name != "CreateTest" || len(call.Args) < 1 {
-					continue
-				}
-				lit, ok := call.Args[0].(*ast.BasicLit)
-				if !ok {
-					continue
-				}
-				s := lit.Value
-				if len(s) >= 2 {
-					result = s[1 : len(s)-1]
-				}
+	ast.Inspect(root, func(node ast.Node) bool {
+		spec, ok := node.(*ast.ValueSpec)
+		if !ok {
+			return true
+		}
+		for i, name := range spec.Names {
+			if name.Name != "Test" || i >= len(spec.Values) {
+				continue
 			}
-		},
+			call, ok := spec.Values[i].(*ast.CallExpr)
+			if !ok || len(call.Args) < 1 {
+				continue
+			}
+			fn, ok := call.Fun.(*ast.Ident)
+			if !ok || fn.Name != "CreateTest" {
+				continue
+			}
+			if lit, ok := call.Args[0].(*ast.BasicLit); ok {
+				result = testcall.Text(lit)
+			}
+		}
+		return true
 	})
 	return result
 }
 
-var isFixtureCall = CreateTypeChecker(
-	"-: node.Fun -> !SelectorExpr",
-	"-: node.Fun.X.Name -> !t",
-	"-: node.Args.0 -> !BasicLit",
-	"+: node.Fun.Sel.Name -> Report",
-	"+: node.Fun.Sel.Name -> Transform",
-	"+: node.Fun.Sel.Name -> NoReport",
-	"+: node.Fun.Sel.Name -> NoTransform",
-)
-
-func extractFixtureName(bodyPath Path) string {
-	result := ""
-	bodyPath.Traverse(map[string]func(Path){
-		"*ast.CallExpr": func(cp Path) {
-			if result != "" {
-				return
-			}
-			call := cp.Node.(*ast.CallExpr)
-			if !isFixtureCall(cp) {
-				return
-			}
-			lit := call.Args[0].(*ast.BasicLit)
-			s := lit.Value
-			if len(s) >= 2 {
-				result = s[1 : len(s)-1]
-			}
-		},
-	})
-
-	return result
-}
-
-func extractFixtureNameFromTest(cp Path) string {
-	call := cp.Node.(*ast.CallExpr)
-	if len(call.Args) < 3 {
-		return ""
+func expected(rule string, test testcall.Test) string {
+	message := testcall.Text(test.Message)
+	if message == "" {
+		return message
 	}
-	fnLit, ok := call.Args[2].(*ast.FuncLit)
-	if !ok {
-		return ""
+	message = withFixture(message, fixtureName(test))
+	if rule != "" && !strings.HasPrefix(message, rule+": ") {
+		return rule + ": " + message
 	}
-	bodyPath := Path{Node: fnLit.Body, Stack: append(cp.Stack, cp.Node)}
-	return extractFixtureName(bodyPath)
+	return message
 }
 
-// hasMissingPrefix returns true if any Test(t, msg, ...) call in the file has
-// a msg not starting with "<ruleName>: " or not ending with ": <fixtureName>".
-func hasMissingPrefix(p Path, ruleName string) bool {
-	prefix := ruleName + ": "
-	found := false
-	p.Traverse(map[string]func(Path){
-		"*ast.CallExpr": func(cp Path) {
-			call := cp.Node.(*ast.CallExpr)
-			ident, ok := call.Fun.(*ast.Ident)
-			if !ok || ident.Name != "Test" || len(call.Args) < 2 {
-				return
-			}
-			lit, ok := call.Args[1].(*ast.BasicLit)
-			if !ok {
-				return
-			}
-			msg := lit.Value
-			if len(msg) >= 2 {
-				inner := msg[1 : len(msg)-1]
-				if !strings.HasPrefix(inner, prefix) {
-					found = true
-					cp.Stop()
-					return
-				}
-				fixtureName := extractFixtureNameFromTest(cp)
-				if fixtureName != "" && !strings.HasSuffix(inner, ": "+fixtureName) {
-					found = true
-					cp.Stop()
-				}
-			}
-		},
-	})
-	return found
+func fixtureName(test testcall.Test) string {
+	for _, call := range test.Calls() {
+		if len(call.Args) == 0 {
+			continue
+		}
+		if lit, ok := call.Args[0].(*ast.BasicLit); ok {
+			return testcall.Text(lit)
+		}
+	}
+	return ""
 }
 
-// applyPrefix prepends "<ruleName>: " to each Test message that lacks it, and
-// replaces the last ": "-separated segment with the fixture name when it is
-// missing or wrong.
-func applyPrefix(p Path, ruleName string) {
-	prefix := ruleName + ": "
-	p.Traverse(map[string]func(Path){
-		"*ast.CallExpr": func(cp Path) {
-			call := cp.Node.(*ast.CallExpr)
-			ident, ok := call.Fun.(*ast.Ident)
-			if !ok || ident.Name != "Test" || len(call.Args) < 2 {
-				return
-			}
-			lit, ok := call.Args[1].(*ast.BasicLit)
-			if !ok {
-				return
-			}
-			msg := lit.Value
-			if len(msg) >= 2 {
-				inner := msg[1 : len(msg)-1]
-				changed := false
-				if !strings.HasPrefix(inner, prefix) {
-					inner = prefix + inner
-					changed = true
-				}
-				fixtureName := extractFixtureNameFromTest(cp)
-				if fixtureName != "" && !strings.HasSuffix(inner, ": "+fixtureName) {
-					if changed {
-						inner = inner + ": " + fixtureName
-					} else {
-						// inner starts with prefix, and prefix ends with ": ",
-						// so there is always at least one segment to re-write.
-						parts := strings.Split(inner, ": ")
-						parts[len(parts)-1] = fixtureName
-						inner = strings.Join(parts, ": ")
-					}
-					changed = true
-				}
-				if changed {
-					lit.Value = `"` + inner + `"`
-				}
-			}
-		},
-	})
+func withFixture(message, name string) string {
+	if name == "" || slices.Contains(fixtures, name) || strings.Contains(name, ")") {
+		return message
+	}
+	if strings.HasSuffix(message, ": "+name) || strings.Contains(message, ": "+name+": ") {
+		return message
+	}
+	values := strings.Split(message, ":")
+	if !slices.Contains(names, strings.TrimSpace(values[len(values)-1])) {
+		values = values[:len(values)-1]
+	}
+	if len(values) == 0 {
+		return name
+	}
+	return strings.Join(values, ":") + ": " + name
 }
 
-// Plugin wraps the rule for the registry: an AST-walking plugin.
 type Plugin struct{}
 
 func (Plugin) Report(p Path) string            { return Report(p) }

@@ -11,7 +11,7 @@ var Test = CreateTest("apply-fixture-name-to-message", apply_fixture_name_to_mes
 
 func TestApplyFixtureNameToMessage(t *testing.T) {
 	Test(t, "apply-fixture-name-to-message: report: apply-fixture-name-to-message", func(t *T) {
-		t.Report("apply-fixture-name-to-message", "apply fixture name to message")
+		t.Report("apply-fixture-name-to-message", "Apply 'fixture' name to 'message'")
 		t.End()
 	})
 
@@ -46,7 +46,7 @@ func TestApplyFixtureNameToMessage(t *testing.T) {
 	})
 
 	Test(t, "apply-fixture-name-to-message: report: short-calls", func(t *T) {
-		t.Report("short-calls", "apply fixture name to message")
+		t.Report("short-calls", "Apply 'fixture' name to 'message'")
 		t.End()
 	})
 
@@ -56,7 +56,7 @@ func TestApplyFixtureNameToMessage(t *testing.T) {
 	})
 
 	Test(t, "apply-fixture-name-to-message: report: prefix-only", func(t *T) {
-		t.Report("prefix-only", "apply fixture name to message")
+		t.Report("prefix-only", "Apply 'fixture' name to 'message'")
 		t.End()
 	})
 
@@ -66,7 +66,7 @@ func TestApplyFixtureNameToMessage(t *testing.T) {
 	})
 
 	Test(t, "apply-fixture-name-to-message: report: both-missing", func(t *T) {
-		t.Report("both-missing", "apply fixture name to message")
+		t.Report("both-missing", "Apply 'fixture' name to 'message'")
 		t.End()
 	})
 
@@ -76,7 +76,7 @@ func TestApplyFixtureNameToMessage(t *testing.T) {
 	})
 
 	Test(t, "apply-fixture-name-to-message: report: direct-call", func(t *T) {
-		t.Report("direct-call", "apply fixture name to message")
+		t.Report("direct-call", "Apply 'fixture' name to 'message'")
 		t.End()
 	})
 
@@ -86,7 +86,7 @@ func TestApplyFixtureNameToMessage(t *testing.T) {
 	})
 
 	Test(t, "apply-fixture-name-to-message: report: non-literal-report", func(t *T) {
-		t.Report("non-literal-report", "apply fixture name to message")
+		t.Report("non-literal-report", "Apply 'fixture' name to 'message'")
 		t.End()
 	})
 
@@ -96,7 +96,7 @@ func TestApplyFixtureNameToMessage(t *testing.T) {
 	})
 
 	Test(t, "apply-fixture-name-to-message: report: non-func-callback", func(t *T) {
-		t.Report("non-func-callback", "apply fixture name to message")
+		t.Report("non-func-callback", "Apply 'fixture' name to 'message'")
 		t.End()
 	})
 
