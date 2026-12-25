@@ -17,7 +17,8 @@ type options struct {
 	cache       bool
 	fresh       bool
 	ci          bool
-	progress    string
+	raw         bool
+	worker      bool
 	plugins     []string
 	transform   []string
 	rulesdir    []string
@@ -39,7 +40,7 @@ func split(value string) []string {
 }
 
 func parseOptions(args []string) (options, error) {
-	o := options{config: true, cache: true, ci: true, format: os.Getenv("INDRA_FORMATTER")}
+	o := options{config: true, cache: true, ci: true, worker: true, format: os.Getenv("INDRA_FORMATTER")}
 	flags := map[string]*bool{
 		"-h": &o.help, "--help": &o.help,
 		"-v": &o.version, "--version": &o.version,
@@ -47,16 +48,17 @@ func parseOptions(args []string) (options, error) {
 		"--cache": &o.cache, "--fresh": &o.fresh, "--ci": &o.ci,
 		"--config":     &o.config,
 		"--enable-all": &o.enableAll, "--disable-all": &o.disableAll,
-		"--interactive": &o.interactive,
+		"--interactive": &o.interactive, "-i": &o.interactive,
+		"--raw": &o.raw, "--worker": &o.worker,
 	}
 	negated := map[string]*bool{
 		"--no-config": &o.config, "--no-cache": &o.cache, "--no-ci": &o.ci,
+		"--no-worker": &o.worker,
 	}
 	values := map[string]func(string) error{
 		"-f":          func(v string) error { o.format = v; return nil },
 		"--format":    func(v string) error { o.format = v; return nil },
 		"--plugins":   func(v string) error { o.plugins = append(o.plugins, split(v)...); return nil },
-		"-t":          func(v string) error { o.transform = append(o.transform, v); return nil },
 		"--transform": func(v string) error { o.transform = append(o.transform, v); return nil },
 		"--rulesdir":  func(v string) error { o.rulesdir = append(o.rulesdir, v); return nil },
 		"--enable":    func(v string) error { o.enable = append(o.enable, v); return nil },
@@ -79,8 +81,6 @@ func parseOptions(args []string) (options, error) {
 			*flag = true
 		} else if flag, ok := negated[arg]; ok {
 			*flag = false
-		} else if arg == "--progress" || arg == "--no-progress" {
-			o.progress = arg
 		} else if set, ok := values[name]; ok {
 			if !inline {
 				if i+1 >= len(args) {

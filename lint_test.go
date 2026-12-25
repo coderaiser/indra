@@ -147,8 +147,10 @@ func TestIndraUnknownFlag(t *testing.T) {
 
 	Test(t, "lint: unknown flag writes error message to writer", func(t *T) {
 		var buf bytes.Buffer
-		indra.Indra(testRegistry, []string{"--unknown-flag"}, &buf)
-		t.Ok(strings.Contains(buf.String(), "🐊 Invalid option `--unknown-flag`."))
+		indra.WithStderr(&buf, func() error {
+			return indra.Indra(testRegistry, []string{"--unknown-flag"}, &buf)
+		})
+		t.Ok(strings.Contains(buf.String(), "🐊 Invalid option `--unknown-flag`. Perhaps you meant `--"))
 		t.End()
 	})
 
@@ -368,17 +370,17 @@ func TestIndraHelp(t *testing.T) {
 		t.End()
 	})
 
-	Test(t, "lint: --help output contains --progress", func(t *T) {
+	Test(t, "lint: --help output contains --no-worker", func(t *T) {
 		var buf bytes.Buffer
 		indra.Indra(testRegistry, []string{"--help"}, &buf)
-		t.Match(buf.String(), "--progress")
+		t.Match(buf.String(), "--no-worker")
 		t.End()
 	})
 
-	Test(t, "lint: --help output contains --no-progress", func(t *T) {
+	Test(t, "lint: --help output contains --interactive", func(t *T) {
 		var buf bytes.Buffer
 		indra.Indra(testRegistry, []string{"--help"}, &buf)
-		t.Match(buf.String(), "--no-progress")
+		t.Match(buf.String(), "--interactive")
 		t.End()
 	})
 }

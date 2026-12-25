@@ -70,6 +70,29 @@ type IgnoreConfig struct {
 	Patterns []string `toml:"patterns"`
 }
 
+func (c *IgnoreConfig) UnmarshalTOML(data any) error {
+	list, ok := data.([]any)
+	if table, isTable := data.(map[string]any); isTable {
+		for key := range table {
+			if key != "patterns" {
+				return fmt.Errorf("unknown key %q", "ignore."+key)
+			}
+		}
+		list, ok = table["patterns"].([]any)
+	}
+	if !ok {
+		return errors.New("ignore must be a list of patterns")
+	}
+	for _, item := range list {
+		pattern, ok := item.(string)
+		if !ok {
+			return errors.New("ignore must be a list of patterns")
+		}
+		c.Patterns = append(c.Patterns, pattern)
+	}
+	return nil
+}
+
 // ProgressConfig holds progress-bar display options from [progress] in .indra.toml.
 type ProgressConfig struct {
 	Color    string `toml:"color"`

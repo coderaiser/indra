@@ -23,7 +23,6 @@ type helpConfig struct {
 	Options []struct {
 		Flag string
 		Desc string
-		Note string
 	}
 }
 
@@ -32,17 +31,13 @@ func loadUsage() string { return parseUsage(helpToml) }
 func parseUsage(data []byte) string {
 	var cfg helpConfig
 	if err := toml.Unmarshal(data, &cfg); err != nil {
-		return "Usage: indra [options] [path ...]\n"
+		return "Usage: indra [options] [path]\n"
 	}
 	var sb strings.Builder
-	sb.WriteString(cfg.Usage.Text + "\n\nOptions:\n")
+	sb.WriteString(cfg.Usage.Text + "\nOptions: \n")
 	for _, o := range cfg.Options {
-		fmt.Fprintf(&sb, "  %-24s %s\n", o.Flag, o.Desc)
-		if o.Note != "" {
-			fmt.Fprintf(&sb, "                         %s\n", o.Note)
-		}
+		fmt.Fprintf(&sb, "   %-27s %s\n", o.Flag, o.Desc)
 	}
-	sb.WriteString("\n")
 	return sb.String()
 }
 

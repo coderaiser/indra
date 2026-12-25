@@ -61,6 +61,7 @@ Create `.indra.toml` in your project root:
 
 `indra` uses the nearest `.indra.toml` of the current directory and its parents.
 An unknown key or a syntax error stops the run with exit code `12`.
+`ignore = ["gen/**"]` skips files.
 A `[match]` pattern with `/` matches the path relative to the config, other patterns match the file name.
 A rule table can have `exclude` with node types and patterns.
 

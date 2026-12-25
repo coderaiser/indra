@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -27,22 +28,33 @@ import (
 	"coderaiser/indra/types"
 )
 
-var stdin io.Reader = os.Stdin
+var (
+	stdin  io.Reader = os.Stdin
+	stderr io.Writer = os.Stderr
+)
+
+var ansiEscape = regexp.MustCompile("\x1b\\[[0-9;]*m")
 
 var formatters = []string{"progress-bar", "dump", "json", "json-lines", "progress", "codeframe", "frame", "memory", "time", "stream"}
 
 func Indra(registry []loader.PluginFuncs, args []string, w io.Writer) (result error) {
+	raw := false
 	defer func() {
 		if reason := recover(); reason != nil {
 			result = fail(ExitUnhandled, "%v", reason)
 		}
 		var exit ExitError
 		if errors.As(result, &exit) {
-			fmt.Fprintf(w, "🐊 %s\n", exit.Err)
+			if raw {
+				fmt.Fprintln(stderr, exit.Err)
+				return
+			}
+			fmt.Fprintf(stderr, "🐊 %s\n", exit.Err)
 		}
 	}()
 
 	o, err := parseOptions(args)
+	raw = o.raw
 	if err != nil {
 		return err
 	}
@@ -207,14 +219,11 @@ func lintFiles(registry []loader.PluginFuncs, cfg config.Config, o options, file
 		Color:    cfg.Progress.Color,
 		MinCount: cfg.Progress.MinCount,
 	})
-	switch o.progress {
-	case "--progress":
-		os.Setenv("INDRA_PROGRESS_BAR", "1")
-	case "--no-progress":
-		os.Setenv("INDRA_PROGRESS_BAR", "0")
-	}
 	if !o.ci {
 		os.Unsetenv("CI")
+	}
+	if isCI() {
+		o.cache = false
 	}
 
 	rawFiles, dirs := processor_go.ResolveArgs(files)
@@ -253,12 +262,18 @@ func lintFiles(registry []loader.PluginFuncs, cfg config.Config, o options, file
 		if os.Getenv("INDRA_DEBUG") != "" {
 			fmt.Fprintf(os.Stderr, "indra: %s: %d rules\n", filename, len(items))
 		}
+		if isIgnored(cfg, filename) {
+			items = nil
+		}
 		src, err := os.ReadFile(filename)
 		if err != nil {
 			return found, fail(ExitNoFiles, "%w", err)
 		}
 		key := cacheKey(cfg, o, filename, src, items, keys)
 		places, cached := store.Get(key)
+		if isIgnored(cfg, filename) {
+			places, cached = nil, true
+		}
 		if !cached || o.fix && len(places) > 0 {
 			opts := processor_go.Opt(items, o.fix).WithTrack(timer.track).WithFixCount(o.fixCount)
 			places, err = processor_go.ProcessFile(filename, opts)
@@ -287,6 +302,9 @@ func lintFiles(registry []loader.PluginFuncs, cfg config.Config, o options, file
 			continue
 		}
 		if out := format(filename, src, places, i, len(all), filesWithIssues, errorsCount); out != "" {
+			if !isColor(w) {
+				out = ansiEscape.ReplaceAllString(out, "")
+			}
 			fmt.Fprint(w, out)
 		}
 	}
@@ -296,6 +314,32 @@ func lintFiles(registry []loader.PluginFuncs, cfg config.Config, o options, file
 	}
 	timer.report(os.Stderr)
 	return found, result
+}
+
+func isCI() bool {
+	ci := os.Getenv("CI")
+	return ci == "1" || ci == "true"
+}
+
+func isColor(w io.Writer) bool {
+	if os.Getenv("NO_COLOR") != "" {
+		return false
+	}
+	if os.Getenv("FORCE_COLOR") != "" {
+		return true
+	}
+	file, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	info, err := file.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
+}
+
+func isIgnored(cfg config.Config, filename string) bool {
+	absolute, _ := filepath.Abs(filename)
+	relative, err := filepath.Rel(cfg.Dir, absolute)
+	return err == nil && config.IsIgnored(cfg.Ignore.Patterns, relative)
 }
 
 func changed(filename string, before []byte) bool {

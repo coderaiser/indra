@@ -33,7 +33,9 @@ func project(t *testing.T, files map[string]string) string {
 
 func cli(args ...string) (int, string) {
 	var buf bytes.Buffer
-	err := indra.Indra(testRegistry, args, &buf)
+	err := indra.WithStderr(&buf, func() error {
+		return indra.Indra(testRegistry, args, &buf)
+	})
 	return indra.Code(err), buf.String()
 }
 
@@ -122,8 +124,8 @@ func TestCLIFlags(t *testing.T) {
 	project(t, map[string]string{"a_test.go": sliceSrc})
 	help, usage := cli("--help")
 	_, version := cli("-v")
-	progress, _ := cli("--progress", "--no-ci", "a_test.go")
-	quiet, _ := cli("--no-progress", "--no-config", "--no-cache", "--fresh", "--cache", "--ci", "--config", "a_test.go")
+	worker, _ := cli("--no-worker", "--worker", "--no-ci", "a_test.go")
+	quiet, _ := cli("--no-config", "--no-cache", "--fresh", "--cache", "--ci", "--config", "a_test.go")
 	none, out := cli("--plugins", "remove-unused-variables", "a_test.go")
 
 	Test(t, "cli: help lists the new flags", func(t *T) {
@@ -131,8 +133,8 @@ func TestCLIFlags(t *testing.T) {
 		t.End()
 	})
 
-	Test(t, "cli: progress flags are accepted", func(t *T) {
-		t.Ok(progress == 1 && quiet == 1)
+	Test(t, "cli: worker flags are accepted", func(t *T) {
+		t.Ok(worker == 1 && quiet == 1)
 		t.End()
 	})
 

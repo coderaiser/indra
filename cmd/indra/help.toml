@@ -1,5 +1,5 @@
 [usage]
-text = "Usage: indra [options] [path ...]"
+text = "Usage: indra [options] [path]"
 
 [[options]]
 flag = "-h, --help"
@@ -10,82 +10,73 @@ flag = "-v, --version"
 desc = "output version information and exit"
 
 [[options]]
-flag = "--fix"
-desc = "rewrite files in place to fix lint issues"
-
-[[options]]
-flag = "-f, --format"
-desc = "select output formatter: json-lines, dump, progress-bar (default: progress-bar locally, dump on CI)"
-note = "frame, memory, time, json, json-lines, progress"
-
-[[options]]
-flag = "INDRA_FORMATTER=<name>"
-desc = "set formatter via environment variable"
-
-[[options]]
-flag = "--progress"
-desc = "force show progress bar"
-
-[[options]]
-flag = "--no-progress"
-desc = "hide progress bar"
-
-[[options]]
-flag = "--fix-count <n>"
-desc = "maximum count of fix passes"
+flag = "-f, --format [formatter]"
+desc = "use a specific output format, the default is: 'progress-bar' locally and 'stream' on CI"
 
 [[options]]
 flag = "-s, --staged"
-desc = "lint staged files"
+desc = "add staged files when in git repository"
 
 [[options]]
-flag = "--no-config"
-desc = "ignore .indra.toml"
+flag = "-i, --interactive"
+desc = "set lint options using interactive menu"
 
 [[options]]
-flag = "--no-cache"
-desc = "do not use the cache"
+flag = "--fix"
+desc = "apply fixes of errors to code"
 
 [[options]]
-flag = "--fresh"
-desc = "rebuild the cache"
+flag = "--fix-count [count = 10]"
+desc = "count of fixes rounds"
 
 [[options]]
-flag = "--no-ci"
-desc = "ignore the CI environment variable"
+flag = "--rulesdir"
+desc = "use additional rules from directory"
 
 [[options]]
-flag = "--plugins <a,b>"
-desc = "run only these rules"
+flag = "--transform [replacer]"
+desc = "apply Replacer, for example 'foo(__a) -> bar(__a)'"
 
 [[options]]
-flag = "-t, --transform <a -> b>"
-desc = "replace pattern a with b"
+flag = "--plugins [plugins]"
+desc = "a comma-separated list of plugins to use"
 
 [[options]]
-flag = "--rulesdir <dir>"
-desc = "load replacer rules from TOML files"
+flag = "--enable [rule]"
+desc = "enable the rule and save it to '.indra.toml' walking up parent directories"
 
 [[options]]
-flag = "--enable <rule>"
-desc = "turn a rule on in .indra.toml"
-
-[[options]]
-flag = "--disable <rule>"
-desc = "turn a rule off in .indra.toml"
+flag = "--disable [rule]"
+desc = "disable the rule and save it to '.indra.toml' walking up parent directories"
 
 [[options]]
 flag = "--enable-all"
-desc = "turn on all rules that report"
+desc = "enable all found rules and save them to '.indra.toml' walking up parent directories"
 
 [[options]]
 flag = "--disable-all"
-desc = "turn off all rules that report"
+desc = "disable all found rules (set baseline) and save them to '.indra.toml' walking up parent directories"
 
 [[options]]
-flag = "--match <pattern>"
-desc = "move [rules] to [match] for the pattern"
+flag = "--match [pattern]"
+desc = "read '.indra.toml' and convert 'rules' to 'match' according to 'pattern'"
 
 [[options]]
-flag = "--interactive"
-desc = "choose the formatter"
+flag = "--fresh"
+desc = "generate a fresh cache"
+
+[[options]]
+flag = "--no-config"
+desc = "avoid reading '.indra.toml'"
+
+[[options]]
+flag = "--no-ci"
+desc = "disable the CI detection"
+
+[[options]]
+flag = "--no-cache"
+desc = "disable the cache"
+
+[[options]]
+flag = "--no-worker"
+desc = "disable worker thread"
