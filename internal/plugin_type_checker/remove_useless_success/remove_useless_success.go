@@ -93,10 +93,7 @@ func Report(p types.Path) string {
 }
 
 func Fix(p types.Path, _ map[string]any) {
-	found, ok := previous(p.Node)
-	if !ok {
-		return
-	}
+	found, _ := previous(p.Node)
 	checker.Set(found.literal, found.after)
 	if found.operator != nil {
 		checker.Set(found.operator, found.inverse)

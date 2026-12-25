@@ -12,5 +12,6 @@ var isA = CreateTypeChecker(Checks{
 	{"+", func(a Path) bool { return isA(b) }},
 	{"+", func(a Path) bool { return isA(a.Args[i]) }},
 	{"+", func(a Path) bool { return isA(run()) }},
+	{"+", func(a Path) bool { panic(a) }},
 	{"+: Args.length", "<", 3},
 })

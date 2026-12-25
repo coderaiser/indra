@@ -59,3 +59,46 @@ func TestChecker(t *testing.T) {
 		t.End()
 	})
 }
+
+func TestEntries(t *testing.T) {
+	call := parse(`CreateTypeChecker(Checks{{"a"}})`).(*ast.CallExpr)
+	entry := checker.List(call).Elts[0]
+
+	Test(t, "checker: the head of a checker", func(t *T) {
+		_, result, _ := checker.Head(entry)
+		t.Equal(result, "a")
+		t.End()
+	})
+
+	Test(t, "checker: no head without elements", func(t *T) {
+		_, _, result := checker.Head(call)
+		t.NotOk(result)
+		t.End()
+	})
+
+	Test(t, "checker: no list for strings", func(t *T) {
+		other := parse(`CreateTypeChecker("a")`).(*ast.CallExpr)
+		result := len(checker.List(other).Elts)
+		t.Equal(result, 0)
+		t.End()
+	})
+
+	Test(t, "checker: creates a string", func(t *T) {
+		result := checker.String("a", 0).Value
+		t.Equal(result, `"a"`)
+		t.End()
+	})
+
+	Test(t, "checker: visits calls with a child", func(t *T) {
+		var result []ast.Node
+		visit := checker.Calls(func(found *ast.CallExpr, p types.Path, push func(types.Path)) {
+			push(checker.Child(p, checker.List(found).Elts[0]))
+		})["*ast.CallExpr"]
+		push := func(p types.Path) { result = append(result, p.Node) }
+		visit(types.Path{Node: call}, push)
+		visit(types.Path{Node: parse("run()")}, push)
+		expected := []ast.Node{entry}
+		t.DeepEqual(result, expected)
+		t.End()
+	})
+}

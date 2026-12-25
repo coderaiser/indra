@@ -24,4 +24,9 @@ func TestRemoveUselessArrow(t *testing.T) {
 		t.NoReport("keep")
 		t.End()
 	})
+
+	Test(t, "type-checker/remove-useless-arrow: remove-useless-arrow: transform: comparison", func(t *T) {
+		t.Transform("comparison")
+		t.End()
+	})
 }

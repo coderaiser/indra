@@ -329,10 +329,7 @@ func Report(p types.Path) string {
 
 func Fix(p types.Path, _ map[string]any) {
 	fn := p.Node.(*ast.FuncDecl)
-	items, ok := analyze(fn)
-	if !ok {
-		return
-	}
+	items, _ := analyze(fn)
 	at := fn.Pos()
 	p.Replace(&ast.GenDecl{
 		Doc:    fn.Doc,

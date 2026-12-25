@@ -34,4 +34,24 @@ func TestRemoveUselessSuccess(t *testing.T) {
 		t.NoReport("keep")
 		t.End()
 	})
+
+	Test(t, "type-checker/remove-useless-success: remove-useless-success: transform: function", func(t *T) {
+		t.Transform("function")
+		t.End()
+	})
+
+	Test(t, "type-checker/remove-useless-success: remove-useless-success: transform: negated-function", func(t *T) {
+		t.Transform("negated-function")
+		t.End()
+	})
+
+	Test(t, "type-checker/remove-useless-success: remove-useless-success: transform: comparison", func(t *T) {
+		t.Transform("comparison")
+		t.End()
+	})
+
+	Test(t, "type-checker/remove-useless-success: remove-useless-success: no report: unmergeable", func(t *T) {
+		t.NoReport("unmergeable")
+		t.End()
+	})
 }

@@ -105,10 +105,8 @@ func Report(p types.Path) string {
 
 func Fix(p types.Path, _ map[string]any) {
 	lit := p.Node.(*ast.CompositeLit)
-	found, ok := analyze(lit)
-	if ok {
-		lit.Elts = []ast.Expr{checker.String(found.operation, lit.Elts[0].Pos()), found.name}
-	}
+	found, _ := analyze(lit)
+	lit.Elts = []ast.Expr{checker.String(found.operation, lit.Elts[0].Pos()), found.name}
 }
 
 func Traverse() types.Traverser { return checker.Calls(find) }

@@ -32,10 +32,7 @@ func find(call *ast.CallExpr, p types.Path, push func(types.Path)) {
 func Report(types.Path) string { return "Reverse comparison" }
 
 func Fix(p types.Path, _ map[string]any) {
-	value, next, ok := parts(p.Node.(ast.Expr))
-	if !ok {
-		return
-	}
+	value, next, _ := parts(p.Node.(ast.Expr))
 	value = strings.TrimSpace(strings.TrimSuffix(value, "!"))
 	value = strings.TrimSpace(strings.TrimSuffix(value, "->"))
 	elements := checker.Elements(p.Node)

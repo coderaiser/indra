@@ -64,4 +64,9 @@ func TestApply(t *testing.T) {
 		t.NoReport("keep")
 		t.End()
 	})
+
+	Test(t, "apply: transform: negated", func(t *T) {
+		t.Transform("negated")
+		t.End()
+	})
 }

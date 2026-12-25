@@ -56,10 +56,8 @@ func Report(types.Path) string { return "Merge tuple of type checker" }
 
 func Fix(p types.Path, _ map[string]any) {
 	lit := p.Node.(*ast.CompositeLit)
-	value, ok := merged(lit)
-	if ok {
-		lit.Elts = []ast.Expr{checker.String(value, lit.Elts[0].Pos())}
-	}
+	value, _ := merged(lit)
+	lit.Elts = []ast.Expr{checker.String(value, lit.Elts[0].Pos())}
 }
 
 func Traverse() types.Traverser { return checker.Calls(find) }
