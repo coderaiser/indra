@@ -5,3 +5,4 @@
 [match]
 "*_test.go"    = { "tape" = "on" }
 "package.json" = { "package-json" = "on" }
+"operator/type_checker_test.go" = { "type-checker" = "off" }

@@ -206,6 +206,17 @@ The group is off by default and `[match]` turns it on for `*_test.go`.
 | Rule | README | Description |
 |---|---|---|
 | `type-checker/convert-to-create-type-checker` | [📖](internal/plugin_type_checker/convert_to_create_type_checker/README.md) | use CreateTypeChecker |
+| `type-checker/add-missing-arrow` | [📖](internal/plugin_type_checker/add_missing_arrow/README.md) | add the missing arrow before the type |
+| `type-checker/add-missing-colon` | [📖](internal/plugin_type_checker/add_missing_colon/README.md) | add the missing colon after the sign |
+| `type-checker/add-missing-spaces` | [📖](internal/plugin_type_checker/add_missing_spaces/README.md) | add missing spaces in a checker |
+| `type-checker/check-if-success-possible` | [📖](internal/plugin_type_checker/check_if_success_possible/README.md) | report a checker that always fails |
+| `type-checker/check-type-passed` | [📖](internal/plugin_type_checker/check_type_passed/README.md) | report a type that go/ast does not have |
+| `type-checker/remove-trailing-spaces` | [📖](internal/plugin_type_checker/remove_trailing_spaces/README.md) | avoid trailing spaces in a checker |
+| `type-checker/remove-useless-arrow` | [📖](internal/plugin_type_checker/remove_useless_arrow/README.md) | remove a duplicate arrow |
+| `type-checker/remove-useless-not` | [📖](internal/plugin_type_checker/remove_useless_not/README.md) | avoid a useless '!' |
+| `type-checker/remove-useless-path` | [📖](internal/plugin_type_checker/remove_useless_path/README.md) | avoid a useless 'path' in a selector |
+| `type-checker/remove-useless-spaces` | [📖](internal/plugin_type_checker/remove_useless_spaces/README.md) | remove useless spaces in a checker |
+| `type-checker/remove-useless-success` | [📖](internal/plugin_type_checker/remove_useless_success/README.md) | merge the last fail with a success that follows it |
 
 ### indra
 
